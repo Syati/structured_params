@@ -2,6 +2,8 @@
 
 Define a parameter class by inheriting from `StructuredParams::Params`. Declare typed attributes with `attribute` and use standard ActiveModel validations.
 
+The controller examples on this page are for JSON APIs, where parameters are sent at the top level (`{ "name": "Alice" }`). For HTML forms, where they are nested under a key such as `user`, see [Using as Form Objects](form-objects.md). Defining attributes works the same way in both.
+
 ## Table of Contents
 
 - [Basic Parameter Class](#basic-parameter-class)
@@ -22,9 +24,9 @@ class UserParams < StructuredParams::Params
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }
 end
 
-# Usage in controller
+# Use in API controller
 def create
-  user_params = UserParams.new(params[:user])
+  user_params = UserParams.new(params)
   if user_params.valid?
     User.create!(user_params.attributes)
   else

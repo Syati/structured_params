@@ -145,7 +145,8 @@ class Api::V1::UsersController < ApplicationController
     user = User.find(params[:id])
     user_params = UserParams.new(params)
     
-    if user_params.valid? && user.update(user_params.attributes)
+    # Only update what was sent; attributes that were not sent are nil
+    if user_params.valid? && user.update(user_params.attributes.slice(*params.keys))
       render json: user
     else
       render json: { errors: user_params.errors.to_hash }, status: :unprocessable_entity
@@ -176,8 +177,12 @@ end
 `permit` uses `model_name.param_key` to determine which key to `require`:
 
 ```ruby
-UserParams.permit(params)
+UserParameters.permit(params)
 # Internally calls: params.require(:user).permit(...)
+
+UserParams.permit(params)
+# Internally calls: params.require(:user_params).permit(...)
+# (the "Params" suffix is not removed; for APIs, use UserParams.new(params) instead)
 
 UserRegistrationForm.permit(params)
 # Internally calls: params.require(:user_registration).permit(...)
