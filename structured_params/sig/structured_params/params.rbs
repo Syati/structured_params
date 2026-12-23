@@ -55,6 +55,8 @@ module StructuredParams
 
     include ActiveModel::Attributes
 
+    include ActiveModel::Serializers::JSON
+
     include AttributeMethods
 
     include Validations

@@ -50,6 +50,7 @@ StructuredParams integrates with Rails' JSON serialization:
 ```ruby
 user_params.to_json   # => JSON string
 user_params.as_json   # => Hash ready for JSON serialization
+user_params.as_json(only: [:name])   # => { "name" => "John Doe" }
 ```
 
 ## Integration with ActiveRecord
