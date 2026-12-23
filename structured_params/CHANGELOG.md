@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.10.0] - 2026-12-23
+
+This release changes some outputs and validation results. Please read the upgrade notes first.
+
+### Upgrade notes
+
+- **`as_json` / `to_json` return the attributes.** They used to return internal state such as `{"attributes": {...}}`, plus `errors` after validation. If a client reads the `attributes` key, update it, or render `{ attributes: user_params.attributes }`. (#41)
+- **`confirmation` and `acceptance` are checked for `ActionController::Parameters`.** Undeclared inputs such as `password_confirmation` were dropped by `permit`, so a mismatch passed. They are now permitted, and mismatches are errors. `permit_attribute_names` includes them; `attributes` does not. (#42)
+- **A nested value of the wrong type is a validation error.** `address: "x"` or `hobbies: ["x"]` used to raise `ArgumentError`. Now the value becomes `nil` and `valid?` adds an `:invalid` error, so remove any `rescue ArgumentError` for this. Arrays of objects can contain `nil`: use `hobbies&.compact` in your own validations. (#32)
+- **Structured errors can contain `:base`.** When an attribute has both its own errors and nested ones, `errors.to_hash(false, structured: true)` returns `{ hobbies: { base: ["is too short"], "0": { name: [...] } } }`. One of the two used to be lost. (#36)
+
+### Added
+
+- Arrays of objects accept the index-keyed hashes sent by `fields_for`, e.g. `{ "0" => {...}, "1" => {...} }`. (#30)
+- Define `item_label` on an element class to show it instead of the index in full messages, e.g. `Hobbies Tennis Level is not included in the list`. (#37)
+
+### Fixed
+
+- A form key whose value is not a Hash (e.g. `user=x`) raises `ActionController::ParameterMissing` (400) instead of `NoMethodError` (500). (#43)
+- Documentation examples that did not work, including a PATCH example that overwrote unsent attributes with `nil`. `compact_mode` is now documented. (#44)
+
+### Internal
+
+- The repository now holds two gems, and the core gem lives in `structured_params/`. If you install it from git, Bundler still finds the gemspec. The OpenAPI drift check is a separate gem, `structured_params-openapi`. (#22, #23, #24)
+- Form object behavior moved to its own module, without behavior changes. (#34)
+- Releases run all checks before publishing. (#45)
+
+**Full Changelog**: https://github.com/Syati/structured_params/compare/v0.9.5...v0.10.0
+
 ## [0.9.5] - 2026-07-12
 
 ## What's Changed
