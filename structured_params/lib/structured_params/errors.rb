@@ -54,15 +54,36 @@ module StructuredParams
 
     # Build a nested hash structure from flat dot-notation keys
     # Converts "address.postal_code" to {address: {postal_code: value}}
+    #
+    # When an attribute has both its own errors and nested ones, its own go under :base,
+    # where errors added to :base of the nested object already are:
+    # {address: {base: ["is invalid"], postal_code: ["can't be blank"]}}
     #: (Hash[untyped, untyped], Hash[Symbol, Array[String]], ?String) -> Hash[Symbol, untyped]
     def build_nested_hash(target_hash, flat_hash, separator = '.')
       flat_hash.each_with_object(target_hash) do |(key, value), result|
-        *prefix, last = key.to_s.split(separator)
         # Navigate/create nested structure and use symbols for keys
-        prefix.reduce(result) do |hash, k|
-          hash[k.to_sym] ||= {}
-        end[last.to_sym] = value
+        *prefix, last = key.to_s.split(separator).map(&:to_sym)
+        parent = prefix.reduce(result) { |hash, k| nested_node(hash, k) }
+        add_messages(parent, last, value)
       end
+    end
+
+    # Get the nested hash at key, moving messages already there to :base
+    #: (Hash[Symbol, untyped], Symbol) -> Hash[Symbol, untyped]
+    def nested_node(hash, key)
+      node = hash[key]
+      return node if node.is_a?(Hash)
+
+      hash[key] = node ? { base: node } : {}
+    end
+
+    # Add messages at key, or to its :base if key already holds nested errors
+    #: (Hash[Symbol, untyped], Symbol, Array[String]) -> void
+    def add_messages(hash, key, messages)
+      node = hash[key]
+      return add_messages(node, :base, messages) if node.is_a?(Hash)
+
+      hash[key] = node ? node + messages : messages
     end
   end
 end

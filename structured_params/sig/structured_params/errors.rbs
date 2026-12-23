@@ -31,7 +31,19 @@ module StructuredParams
 
     # Build a nested hash structure from flat dot-notation keys
     # Converts "address.postal_code" to {address: {postal_code: value}}
+    #
+    # When an attribute has both its own errors and nested ones, its own go under :base,
+    # where errors added to :base of the nested object already are:
+    # {address: {base: ["is invalid"], postal_code: ["can't be blank"]}}
     # : (Hash[untyped, untyped], Hash[Symbol, Array[String]], ?String) -> Hash[Symbol, untyped]
     def build_nested_hash: (Hash[untyped, untyped], Hash[Symbol, Array[String]], ?String) -> Hash[Symbol, untyped]
+
+    # Get the nested hash at key, moving messages already there to :base
+    # : (Hash[Symbol, untyped], Symbol) -> Hash[Symbol, untyped]
+    def nested_node: (Hash[Symbol, untyped], Symbol) -> Hash[Symbol, untyped]
+
+    # Add messages at key, or to its :base if key already holds nested errors
+    # : (Hash[Symbol, untyped], Symbol, Array[String]) -> void
+    def add_messages: (Hash[Symbol, untyped], Symbol, Array[String]) -> void
   end
 end
