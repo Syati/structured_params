@@ -7,13 +7,16 @@ on:
     types: [ published ]
 
 # Both release workflows commit to main, so never run two at once.
+# Every Release triggers both workflows. The one that has nothing to do must stay out of the group:
+# only one run can wait in a group, so it could replace, and cancel, a waiting real release.
 concurrency:
-  group: release-main
+  group: ${{ startsWith(github.event.release.tag_name, 'v') && 'release-main' || format('release-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       id-token: write # IMPORTANT: this permission is mandatory for trusted publishing
@@ -118,6 +121,10 @@ jobs:
         with:
           ruby-version: '3.4'
           bundler-cache: true
+
+      # main may have moved since the Release was created, so check exactly what is published.
+      - name: Run specs, RuboCop and Steep
+        run: bundle exec rake
 
       - name: Build gem
         working-directory: structured_params
