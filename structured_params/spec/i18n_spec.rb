@@ -276,6 +276,109 @@ RSpec.describe StructuredParams::I18n do
     end
   end
 
+  describe 'item_label of array elements' do
+    let(:item_class) do
+      Class.new(StructuredParams::Params) do
+        def self.name = 'OrderItemParameter'
+
+        attribute :code, :string
+        attribute :quantity, :integer
+        validates :quantity, numericality: { greater_than: 0 }
+
+        def item_label = code
+      end
+    end
+    let(:order_class) { parent_class('OrderParameter', :items, item_class) }
+    let(:order) { order_class.new(items: [{ code: 'A', quantity: 1 }, { code: code, quantity: 0 }]).tap(&:valid?) }
+    let(:code) { 'ABC-123' }
+
+    def parent_class(class_name, attribute_name, value_class)
+      Class.new(StructuredParams::Params) do
+        define_singleton_method(:name) { class_name }
+        attribute attribute_name, :array, value_class: value_class
+      end
+    end
+
+    it 'replaces the index in full messages but not in error keys' do
+      expect(order.errors.to_hash(true)).to eq('items.1.quantity': ['Items ABC-123 Quantity must be greater than 0'])
+    end
+
+    it 'is used for errors on the element itself' do
+      order.errors.add(:'items.0', 'is duplicated')
+      expect(order.errors.full_messages_for(:'items.0')).to eq(['Items A is duplicated'])
+    end
+
+    it 'falls back to the index without an instance' do
+      expect(order_class.human_attribute_name(:'items.1.quantity')).to eq('Items 1 Quantity')
+      expect(order_class.human_attribute_name(:'items.1.quantity', base: order)).to eq('Items ABC-123 Quantity')
+    end
+
+    it 'falls back to the index for an element that could not be cast' do
+      order = order_class.new(items: [nil]).tap(&:valid?)
+      expect(order.errors.full_messages).to eq(['Items 0 is invalid'])
+    end
+
+    context 'with a blank label' do
+      where(:code) { [nil, '', ' '] }
+      with_them do
+        it { expect(order.errors.full_messages).to eq(['Items 1 Quantity must be greater than 0']) }
+      end
+    end
+
+    context 'with interpolation syntax in the label' do
+      let(:code) { '%{foo} %<bar>s' } # rubocop:disable Style/FormatStringToken
+
+      it 'keeps it as is' do
+        expect(order.errors.full_messages).to eq(["Items #{code} Quantity must be greater than 0"])
+      end
+    end
+
+    it 'labels every level of nested arrays' do
+      labeled = Class.new(order_class) do
+        attribute :title, :string
+        def item_label = title
+      end
+      cart = parent_class('CartParameter', :orders, labeled)
+             .new(orders: [{ title: 'First', items: [{ code: 'X', quantity: 0 }, nil] }]).tap(&:valid?)
+
+      expect(cart.errors.full_messages).to contain_exactly(
+        'Orders First Items X Quantity must be greater than 0', 'Orders First Items 1 is invalid'
+      )
+    end
+
+    it 'can be a plain attribute' do
+      klass = Class.new(StructuredParams::Params) do
+        def self.name = 'RowParameter'
+
+        attribute :item_label, :string
+        attribute :size, :integer
+        validates :size, presence: true
+      end
+      table = parent_class('TableParameter', :rows, klass).new(rows: [{ item_label: 'R1' }]).tap(&:valid?)
+
+      expect(table.rows.first.item_label).to eq('R1')
+      expect(table.errors.full_messages).to eq(["Rows R1 Size can't be blank"])
+    end
+
+    context 'with ja formats' do
+      include_context 'with ja locale'
+
+      let(:ja_overrides) do
+        { activemodel: { errors: { nested_attribute: {
+          array: '%<parent>s %<index>s 番目の%<child>s',
+          array_labeled: '%<parent>s「%<label>s」の%<child>s',
+          array_item_labeled: '%<parent>s %<index>s 番目「%<label>s」'
+        } } } }
+      end
+
+      it 'uses the labeled formats' do
+        options = { base: order, locale: :ja }
+        expect(order_class.human_attribute_name(:'items.1.quantity', options)).to eq('Items「ABC-123」のQuantity')
+        expect(order_class.human_attribute_name(:'items.1', options)).to eq('Items 1 番目「ABC-123」')
+      end
+    end
+  end
+
   describe 'StructuredParams.configuration.array_index_base' do
     describe 'default (array_index_base: 0, 0-based)' do
       it 'displays raw 0-based indices in the default en format' do
