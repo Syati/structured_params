@@ -176,6 +176,38 @@ RSpec.describe StructuredParams::Errors do
         end
       end
 
+      context 'with errors on both an attribute and its nested attributes' do
+        where(:case_name, :added, :expected) do
+          [
+            ['own error first', %w[hobbies hobbies.0.name],
+             { hobbies: { base: ['on hobbies'], '0': { name: ['on hobbies.0.name'] } } }],
+            ['nested error first', %w[hobbies.0.name hobbies],
+             { hobbies: { base: ['on hobbies'], '0': { name: ['on hobbies.0.name'] } } }],
+            ['at every level', %w[hobbies hobbies.0 hobbies.0.name],
+             { hobbies: { base: ['on hobbies'], '0': { base: ['on hobbies.0'], name: ['on hobbies.0.name'] } } }],
+            ['own error and :base of the nested object', %w[address address.base],
+             { address: { base: ['on address', 'on address.base'] } }],
+            [':base of the nested object and own error', %w[address.base address],
+             { address: { base: ['on address.base', 'on address'] } }]
+          ]
+        end
+        with_them do
+          it 'keeps both, with own errors under :base' do
+            added.each { |attribute| errors.add(attribute, "on #{attribute}") }
+
+            expect(errors_to_hash).to eq(expected)
+            expect(errors.as_json(structured: true)).to eq(expected)
+            expect(errors.messages(structured: true)).to eq(expected)
+          end
+        end
+
+        it 'does not change the flat messages' do
+          %w[hobbies hobbies.0.name].each { |attribute| errors.add(attribute, 'is invalid') }
+
+          expect { errors_to_hash }.not_to(change(errors, :to_hash))
+        end
+      end
+
       context 'with empty errors' do
         it 'returns empty hash' do
           expect(errors.to_hash(false, structured: true)).to eq({})

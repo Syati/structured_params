@@ -47,6 +47,15 @@ user_params.errors.to_hash(true, structured: true)
 #    }
 ```
 
+When an attribute has both its own errors and nested ones, its own errors are placed under `:base`. An attribute with only its own errors stays an array.
+
+```ruby
+user_params.errors.to_hash
+# => { :hobbies => ["is too short"], :'hobbies.0.name' => ["can't be blank"] }
+user_params.errors.to_hash(false, structured: true)
+# => { :hobbies => { :base => ["is too short"], :'0' => { :name => ["can't be blank"] } } }
+```
+
 ## Custom Error Key Formatting
 
 Transform error keys with standard Ruby methods to produce any output format you need.

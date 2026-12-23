@@ -230,6 +230,23 @@ RSpec.describe StructuredParams::Params do
       end
     end
 
+    context 'with errors on both an array and its elements' do
+      it 'keeps both in the structured format' do
+        klass = Class.new(described_class) do
+          def self.name = 'TeamParameter'
+
+          attribute :hobbies, :array, value_class: HobbyParameter
+          validates :hobbies, length: { minimum: 3 }
+        end
+        team = klass.new(hobbies: [nil])
+        team.valid?
+
+        expect(team.errors.to_hash(false, structured: true)).to eq(
+          hobbies: { base: ['is too short (minimum is 3 characters)'], '0': ['is invalid'] }
+        )
+      end
+    end
+
     context 'with a validation context' do
       let(:owner_class) do
         item_class = Class.new(described_class) do
