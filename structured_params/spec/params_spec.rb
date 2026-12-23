@@ -456,6 +456,41 @@ RSpec.describe StructuredParams::Params do
     end
   end
 
+  describe '#as_json' do
+    subject(:user_param) do
+      UserParameter.new(name: 'a', address: { city: 'Tokyo' }, hobbies: [{ name: 'x' }], tags: %w[t])
+    end
+
+    it 'returns the same content as attributes' do
+      expect(user_param.as_json).to eq(user_param.attributes)
+    end
+
+    it 'does not include internal state after validation' do
+      user_param.valid?
+      expect(user_param.as_json).to eq(user_param.attributes)
+    end
+
+    it 'converts nested values to JSON types' do
+      klass = Class.new(described_class) do
+        def self.name = 'EventParameter'
+
+        attribute :on, :date
+        attribute :days, :array, value_type: :date
+      end
+      expect(klass.new(on: '2026-01-02', days: ['2026-01-03']).as_json)
+        .to eq('on' => '2026-01-02', 'days' => ['2026-01-03'])
+    end
+
+    it 'supports only and except' do
+      expect(user_param.as_json(only: %i[name tags])).to eq('name' => 'a', 'tags' => %w[t])
+      expect(user_param.as_json(except: %i[address hobbies]).keys).to eq(%w[name email age tags])
+    end
+
+    it 'works inside another Hash' do
+      expect({ user: user_param }.as_json).to eq('user' => user_param.attributes)
+    end
+  end
+
   describe 'raw validations' do
     describe '#valid?' do
       context 'when value matches raw format' do
