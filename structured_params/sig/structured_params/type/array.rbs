@@ -66,6 +66,12 @@ module StructuredParams
       # Convert value to array
       # : (untyped) -> ::Array[untyped]
       def ensure_array: (untyped) -> ::Array[untyped]
+
+      # Whether value is the index-keyed form sent by fields_for,
+      # e.g. { "0" => { name: "a" }, "1" => { name: "b" } }
+      # Matches the keys Strong Parameters permits, which include negative integers
+      # : (untyped) -> bool
+      def index_keyed_hash?: (untyped) -> bool
     end
   end
 end

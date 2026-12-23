@@ -87,6 +87,38 @@ RSpec.describe StructuredParams::Type::Array do
         it { expect(cast.first).to have_attributes(name: 'single', value: 42) }
       end
 
+      context 'with index-keyed hash' do
+        where(:case_name, :value, :expected) do
+          [
+            ['string keys', { '0' => { name: 'a' }, '1' => { name: 'b' } }, %w[a b]],
+            ['integer keys', { 0 => { name: 'a' }, 1 => { name: 'b' } }, %w[a b]],
+            ['negative string keys', { '-1' => { name: 'a' }, '0' => { name: 'b' } }, %w[a b]],
+            ['negative integer keys', { -1 => { name: 'a' }, 0 => { name: 'b' } }, %w[a b]],
+            ['negative keys in ActionController::Parameters',
+             ActionController::Parameters.new('-1' => { name: 'a' }), %w[a]],
+            ['gaps between indexes', { '0' => { name: 'a' }, '5' => { name: 'b' } }, %w[a b]],
+            ['unsorted indexes (keeps the given order)', { '5' => { name: 'b' }, '0' => { name: 'a' } }, %w[b a]],
+            ['ActionController::Parameters',
+             ActionController::Parameters.new('0' => { name: 'a' }, '1' => { name: 'b' }), %w[a b]]
+          ]
+        end
+        with_them do
+          it { expect(cast.map(&:name)).to eq(expected) }
+        end
+      end
+
+      context 'with hash mixing index and attribute keys' do
+        let(:value) { { '0' => { name: 'a' }, 'name' => 'b' } }
+
+        it { expect { cast }.to raise_error(ActiveModel::UnknownAttributeError) }
+      end
+
+      context 'with empty hash' do
+        let(:value) { {} }
+
+        it { expect(cast).to contain_exactly(dummy_model_class) }
+      end
+
       context 'with others' do
         where(:value, :expected) do
           [
@@ -106,7 +138,8 @@ RSpec.describe StructuredParams::Type::Array do
       where(:value, :expected) do
         [
           [%w[item1 item2 item3], %w[item1 item2 item3]],
-          [[1, 'two', 3.0], ['1', 'two', '3.0']]
+          [[1, 'two', 3.0], ['1', 'two', '3.0']],
+          [{ '0' => 'a' }, [{ '0' => 'a' }.to_s]]
         ]
       end
       with_them do
