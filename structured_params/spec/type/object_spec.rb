@@ -64,6 +64,13 @@ RSpec.describe StructuredParams::Type::Object do
         expect(cast).to have_attributes(name: 'test', value: 42)
       end
     end
+
+    context 'with a value of the wrong type' do
+      where(:value) { ['x', '', 1, false, [[{ name: 'test' }]]] }
+      with_them do
+        it { is_expected.to be_nil }
+      end
+    end
   end
 
   describe '#serialize' do

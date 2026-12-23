@@ -26,12 +26,33 @@ module StructuredParams
       end
 
       # Cast value to StructuredParams::Params instance
+      # A value of the wrong type becomes nil; Params#valid? reports it as :invalid
       #: (untyped) -> StructuredParams::Params?
       def cast(value)
-        return nil if value.nil?
+        return nil unless castable?(value)
         return value if value.is_a?(@value_class)
 
         @value_class.new(value) # call new directly instead of cast_value method
+      end
+
+      # Whether value can be turned into a value_class instance
+      #: (untyped) -> bool
+      def castable?(value)
+        case value
+        when @value_class then true
+        when ::Hash, ::ActionController::Parameters then !index_keyed_hash?(value)
+        else false
+        end
+      end
+
+      # Whether value is the index-keyed form sent by fields_for for a list of objects,
+      # e.g. { "0" => { name: "a" }, "1" => { name: "b" } }
+      # Matches the keys Strong Parameters permits, which include negative integers
+      #: (untyped) -> bool
+      def index_keyed_hash?(value)
+        return false unless value.is_a?(::Hash) || value.is_a?(::ActionController::Parameters)
+
+        !value.empty? && value.keys.all? { |key| key.to_s.match?(/\A-?\d+\z/) }
       end
 
       # Serialize (convert to Hash) the object
