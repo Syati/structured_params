@@ -182,7 +182,7 @@ UserParameters.permit(params)
 
 UserParams.permit(params)
 # Internally calls: params.require(:user_params).permit(...)
-# (the "Params" suffix is not removed; use params.require(:user) and UserParams.new instead)
+# (the "Params" suffix is not removed; for APIs, use UserParams.new(params) instead)
 
 UserRegistrationForm.permit(params)
 # Internally calls: params.require(:user_registration).permit(...)

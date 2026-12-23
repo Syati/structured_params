@@ -82,7 +82,7 @@ Pass `attributes` directly to ActiveRecord models:
 ```ruby
 class UsersController < ApplicationController
   def create
-    user_params = UserParams.new(params.require(:user))
+    user_params = UserParams.new(params)
     
     if user_params.valid?
       # Pass all attributes at once

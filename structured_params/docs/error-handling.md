@@ -83,7 +83,7 @@ A simple pattern that renders the structured error hash directly in the response
 ```ruby
 class UsersController < ApplicationController
   def create
-    user_params = UserParams.new(params.require(:user))
+    user_params = UserParams.new(params)
     
     if user_params.valid?
       User.create!(user_params.attributes)
@@ -104,7 +104,7 @@ Produces errors that conform to the [JSON:API](https://jsonapi.org/) specificati
 
 ```ruby
 def create
-  user_params = UserParams.new(params.require(:user))
+  user_params = UserParams.new(params)
   
   if user_params.valid?
     # ... success handling
