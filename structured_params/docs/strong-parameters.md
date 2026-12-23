@@ -110,6 +110,20 @@ UserParams.permit_attribute_names
 # => [:name, :age, { address: [:street, :city, :postal_code] }, { hobbies: [:name, :level] }, { tags: [] }]
 ```
 
+The inputs read by `confirmation` and `acceptance` validators are also permitted, even when they are not declared as attributes. They are used for validation only and do not appear in `attributes`.
+
+```ruby
+class SignupForm < StructuredParams::Params
+  attribute :password, :string
+
+  validates :password, confirmation: true
+  validates :terms, acceptance: true
+end
+
+SignupForm.permit_attribute_names
+# => [:password, :password_confirmation, :terms]
+```
+
 ## Controller Patterns
 
 ### API Controller

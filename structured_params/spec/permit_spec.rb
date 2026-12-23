@@ -112,6 +112,58 @@ RSpec.describe 'StructuredParams::Params.permit' do
     end
   end
 
+  describe 'inputs of confirmation and acceptance validators' do
+    let(:form_class) do
+      Class.new(StructuredParams::Params) do
+        def self.name = 'SignupForm'
+
+        attribute :password, :string
+        validates :password, confirmation: true
+        validates :terms, acceptance: true
+      end
+    end
+    let(:input) { { password: 'abc', password_confirmation: 'zzz', terms: '0', other: 'x' } }
+
+    it 'validates Parameters the same way as a Hash' do
+      form = form_class.new(ActionController::Parameters.new(signup: input))
+
+      expect(form).not_to be_valid
+      expect(form.errors.attribute_names).to contain_exactly(:password_confirmation, :terms)
+      expect(form.attributes).to eq('password' => 'abc')
+    end
+
+    it 'accepts matching inputs' do
+      params = ActionController::Parameters.new(signup: input.merge(password_confirmation: 'abc', terms: '1'))
+      expect(form_class.new(params)).to be_valid
+    end
+
+    it 'permits them in nested objects' do
+      klass = form_class
+      parent = Class.new(StructuredParams::Params) do
+        def self.name = 'ParentParameter'
+
+        attribute :signups, :array, value_class: klass
+      end.new(ActionController::Parameters.new(signups: [input]))
+
+      expect(parent).not_to be_valid
+      expect(parent.errors.attribute_names).to contain_exactly(:'signups.0.password_confirmation', :'signups.0.terms')
+    end
+
+    it 'does not list declared attributes twice' do
+      form_class.attribute :password_confirmation, :string
+      form_class.attribute :terms, :boolean
+      expect(form_class.permit_attribute_names).to eq(%i[password password_confirmation terms])
+    end
+
+    it 'does not permit the internal names of validates_raw' do
+      klass = Class.new(StructuredParams::Params) do
+        attribute :code, :string
+        validates_raw :code, confirmation: true, acceptance: true
+      end
+      expect(klass.permit_attribute_names).to eq(%i[code])
+    end
+  end
+
   describe 'API context (with flat params structure)' do
     let(:params) do
       ActionController::Parameters.new(

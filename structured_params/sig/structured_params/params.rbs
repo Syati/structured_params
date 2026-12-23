@@ -82,6 +82,10 @@ module StructuredParams
     def self.model_name: () -> ::ActiveModel::Name
 
     # Generate permitted parameter structure for Strong Parameters
+    #
+    # Includes the inputs that confirmation and acceptance validators read
+    # (e.g. :password_confirmation) even when they are not declared as attributes,
+    # because those validators pass when the value is missing.
     # : () -> Array[untyped]
     def self.permit_attribute_names: () -> Array[untyped]
 
@@ -103,6 +107,13 @@ module StructuredParams
     # Get structured attributes and their classes
     # : () -> Hash[Symbol, singleton(::StructuredParams::Params)]
     def self.structured_attributes: () -> Hash[Symbol, singleton(::StructuredParams::Params)]
+
+    # Inputs read by confirmation and acceptance validators that are not declared as attributes
+    # : () -> Array[Symbol]
+    private def self.undeclared_validation_inputs: () -> Array[Symbol]
+
+    # : (ActiveModel::Validator) -> Array[Symbol]
+    private def self.validation_inputs: (ActiveModel::Validator) -> Array[Symbol]
 
     # Determine if the specified type is a StructuredParams type
     # : (ActiveModel::Type::Value) -> bool

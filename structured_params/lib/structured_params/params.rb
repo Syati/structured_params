@@ -85,9 +85,13 @@ module StructuredParams
       end
 
       # Generate permitted parameter structure for Strong Parameters
+      #
+      # Includes the inputs that confirmation and acceptance validators read
+      # (e.g. :password_confirmation) even when they are not declared as attributes,
+      # because those validators pass when the value is missing.
       #: () -> Array[untyped]
       def permit_attribute_names
-        attribute_types.map do |name, type|
+        declared = attribute_types.map do |name, type|
           name = name.to_sym
 
           if type.is_a?(Type::Object) || type.is_a?(Type::Array)
@@ -96,6 +100,7 @@ module StructuredParams
             name
           end
         end
+        declared + undeclared_validation_inputs
       end
 
       # Permit parameters with optional require
@@ -135,6 +140,25 @@ module StructuredParams
       end
 
       private
+
+      # Inputs read by confirmation and acceptance validators that are not declared as attributes
+      #: () -> Array[Symbol]
+      def undeclared_validation_inputs
+        inputs = validators.flat_map { |validator| validation_inputs(validator) }
+        inputs.uniq.reject { |name| attribute_types.key?(name.to_s) }
+      end
+
+      #: (ActiveModel::Validator) -> Array[Symbol]
+      def validation_inputs(validator)
+        case validator
+        when ActiveModel::Validations::ConfirmationValidator
+          (validator.attributes - validates_raw_btc_map.values).map { |name| :"#{name}_confirmation" }
+        when ActiveModel::Validations::AcceptanceValidator
+          validator.attributes - validates_raw_btc_map.values
+        else
+          []
+        end
+      end
 
       # Determine if the specified type is a StructuredParams type
       #: (ActiveModel::Type::Value) -> bool
