@@ -109,7 +109,20 @@ module StructuredParams
       # Convert value to array
       #: (untyped) -> ::Array[untyped]
       def ensure_array(value)
-        value.is_a?(::Array) ? value : [value]
+        return value if value.is_a?(::Array)
+        return value.values if index_keyed_hash?(value)
+
+        [value]
+      end
+
+      # Whether value is the index-keyed form sent by fields_for,
+      # e.g. { "0" => { name: "a" }, "1" => { name: "b" } }
+      #: (untyped) -> bool
+      def index_keyed_hash?(value)
+        return false unless item_type_is_structured_params_object?
+        return false unless value.is_a?(::Hash) || value.is_a?(::ActionController::Parameters)
+
+        !value.empty? && value.keys.all? { |key| key.to_s.match?(/\A\d+\z/) }
       end
     end
   end

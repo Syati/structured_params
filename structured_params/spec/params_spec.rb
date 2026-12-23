@@ -91,6 +91,26 @@ RSpec.describe StructuredParams::Params do
       end
     end
 
+    context 'with index-keyed hash nested in another index-keyed hash' do
+      subject(:company) { company_class.new(ActionController::Parameters.new(organizations: organizations)) }
+
+      let(:company_class) do
+        Class.new(described_class) do
+          def self.name = 'CompanyParameter'
+
+          attribute :organizations, :array, value_class: OrganizationParameter
+        end
+      end
+      let(:organizations) do
+        { '0' => { team: { '0' => { name: 'a' }, '3' => { name: 'b', unpermitted: 'x' } } },
+          '2' => { team: { '0' => { name: 'c' } } } }
+      end
+
+      it 'casts every level to an array' do
+        expect(company.organizations.map { |org| org.team.map(&:name) }).to eq([%w[a b], %w[c]])
+      end
+    end
+
     context 'with invalid parameter type' do
       it 'raises ArgumentError' do
         expect { UserParameter.new('invalid') }.to raise_error(ArgumentError)
@@ -118,6 +138,25 @@ RSpec.describe StructuredParams::Params do
         expect(user_param.errors[:name]).to include("can't be blank")
         expect(user_param.errors[:email]).to include('is invalid')
         expect(user_param.errors[:age]).to include('must be greater than 0')
+      end
+    end
+
+    context 'with index-keyed hash containing an invalid item' do
+      subject(:user_param) do
+        UserParameter.new(
+          ActionController::Parameters.new(
+            hobbies: {
+              '0' => { name: 'programming', level: 3, years_experience: 10 },
+              '5' => { name: '', level: 2, years_experience: 5 }
+            }
+          )
+        )
+      end
+
+      it 'uses the position in the cast array for the error path' do
+        expect(user_param).not_to be_valid
+        expect(user_param.errors[:'hobbies.1.name']).to include("can't be blank")
+        expect(user_param.errors.attribute_names).not_to include(:'hobbies.5.name')
       end
     end
 

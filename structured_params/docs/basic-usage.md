@@ -117,3 +117,10 @@ user_params = UserParams.new(params)
 user_params.hobbies              # => [HobbyParams, HobbyParams]
 user_params.hobbies.first.name   # => "Photography"
 ```
+
+A Hash whose keys are all integers, the format `fields_for` submits (`user[hobbies][0][name]`), is also accepted. Its values become the array in the order they were sent, so gaps in the numbering are ignored and error paths such as `hobbies.0.name` use the position in the resulting array.
+
+```ruby
+UserParams.new(hobbies: { "0" => { name: "Photography" }, "5" => { name: "Cooking" } })
+          .hobbies.map(&:name)   # => ["Photography", "Cooking"]
+```
