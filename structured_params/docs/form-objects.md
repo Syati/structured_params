@@ -284,7 +284,8 @@ Use `model_name.human` in views to display the translated model name:
 
 Labels for dot-notation nested attributes (e.g. `hobbies.0.name`, `address.postal_code`) can be customized via:
 
-- `activemodel.errors.nested_attribute.array` — label for array elements (uses `%{parent}`, `%{index}`, `%{child}`)
+- `activemodel.errors.nested_attribute.array` — label for an attribute of an array element, e.g. `hobbies.0.name` (uses `%{parent}`, `%{index}`, `%{child}`)
+- `activemodel.errors.nested_attribute.array_item` — label for an array element itself, e.g. `hobbies.0` (uses `%{parent}`, `%{index}`)
 - `activemodel.errors.nested_attribute.object` — label for nested objects (uses `%{parent}`, `%{child}`)
 
 ```yaml
@@ -302,6 +303,7 @@ ja:
     errors:
       nested_attribute:
         array:  "%{parent} %{index} 番目の%{child}"
+        array_item: "%{parent} %{index} 番目"
         object: "%{parent}の%{child}"
 ```
 

@@ -113,6 +113,20 @@ RSpec.describe StructuredParams::Type::Array do
         it { expect { cast }.to raise_error(ActiveModel::UnknownAttributeError) }
       end
 
+      context 'with model instances' do
+        let(:item) { dummy_model_class.new(name: 'a') }
+
+        it { expect(described_class.new(value_class: dummy_model_class).cast([item])).to eq([item]) }
+      end
+
+      context 'with elements of the wrong type' do
+        let(:value) { [nil, { name: 'a' }, 'x'] }
+
+        it 'keeps their positions as nil' do
+          expect(cast).to match([nil, have_attributes(name: 'a'), nil])
+        end
+      end
+
       context 'with empty hash' do
         let(:value) { {} }
 
@@ -123,7 +137,9 @@ RSpec.describe StructuredParams::Type::Array do
         where(:value, :expected) do
           [
             [nil, nil],
-            [[], []]
+            [[], []],
+            ['x', nil],
+            [1, nil]
           ]
         end
         with_them do

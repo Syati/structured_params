@@ -21,6 +21,8 @@ module StructuredParams
       def type: () -> Symbol
 
       # Cast value to array and convert each element to appropriate type
+      # For object arrays, a value of the wrong type becomes nil, and so does each element of the wrong type
+      # (keeping its position); Params#valid? reports them as :invalid
       # : (untyped) -> ::Array[untyped]?
       def cast: (untyped) -> ::Array[untyped]?
 
@@ -51,10 +53,6 @@ module StructuredParams
 
       private
 
-      # Cast single item (delegate to new method)
-      # : (untyped) -> untyped
-      def cast_item: (untyped) -> untyped
-
       # Parameter validation
       # : (singleton(StructuredParams::Params)?, Symbol?) -> void
       def validate_parameters!: (singleton(StructuredParams::Params)?, Symbol?) -> void
@@ -63,15 +61,9 @@ module StructuredParams
       # : (singleton(StructuredParams::Params)?, Symbol?, Hash[untyped, untyped]) -> ActiveModel::Type::Value
       def build_item_type: (singleton(StructuredParams::Params)?, Symbol?, Hash[untyped, untyped]) -> ActiveModel::Type::Value
 
-      # Convert value to array
-      # : (untyped) -> ::Array[untyped]
-      def ensure_array: (untyped) -> ::Array[untyped]
-
-      # Whether value is the index-keyed form sent by fields_for,
-      # e.g. { "0" => { name: "a" }, "1" => { name: "b" } }
-      # Matches the keys Strong Parameters permits, which include negative integers
-      # : (untyped) -> bool
-      def index_keyed_hash?: (untyped) -> bool
+      # Convert value to array (nil if it cannot be an array of objects)
+      # : (untyped) -> ::Array[untyped]?
+      def ensure_array: (untyped) -> ::Array[untyped]?
     end
   end
 end

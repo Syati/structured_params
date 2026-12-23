@@ -160,6 +160,98 @@ RSpec.describe StructuredParams::Params do
       end
     end
 
+    context 'with nested values of the wrong type' do
+      subject(:user_param) { UserParameter.new(params) }
+
+      where(:case_name, :params, :error_key) do
+        [
+          ['array for object (Parameters)', ActionController::Parameters.new(address: [{ city: 'a' }]), :address],
+          ['array for object (Hash)', { address: [{ city: 'a' }] }, :address],
+          ['indexed hash for object', ActionController::Parameters.new(address: { '0' => { city: 'a' } }), :address],
+          ['empty array for object', { address: [] }, :address],
+          ['string for object', { address: 'x' }, :address],
+          ['string for array', { hobbies: 'x' }, :hobbies],
+          ['empty string for object', { address: '' }, :address],
+          ['empty string for array', { hobbies: '' }, :hobbies],
+          ['instance of another class', { address: HobbyParameter.new(name: 'a') }, :address],
+          ['nil element', { hobbies: [nil] }, :'hobbies.0'],
+          ['string element after a hash', { hobbies: [{ name: 'a' }, 'x'] }, :'hobbies.1']
+        ]
+      end
+      with_them do
+        it 'adds an invalid error instead of raising' do
+          expect(user_param).not_to be_valid
+          expect(user_param.errors.of_kind?(error_key, :invalid)).to be(true)
+          expect(user_param.errors[error_key]).to eq(['is invalid'])
+        end
+      end
+
+      it 'serializes them as nil' do
+        attributes = UserParameter.new(address: 'x', hobbies: [nil]).attributes
+        expect(attributes).to include('address' => nil, 'hobbies' => [nil])
+      end
+
+      it 'drops nil elements when serializing with a compact_mode' do
+        user_param = UserParameter.new(hobbies: [nil, { name: 'a' }])
+        expect(user_param.attributes(compact_mode: :nil_only)['hobbies']).to eq([{ 'name' => 'a' }])
+        expect(user_param.attributes(compact_mode: :all_blank)['hobbies']).to eq([{ 'name' => 'a' }])
+      end
+
+      it 'does not add an error for nil or an empty array' do
+        user_param = UserParameter.new(address: nil, hobbies: [])
+        user_param.valid?
+        expect(user_param.errors.attribute_names).not_to include(:address, :hobbies)
+      end
+
+      it 'propagates the element error through every level' do
+        company_class = Class.new(described_class) do
+          def self.name = 'CompanyParameter'
+
+          attribute :organizations, :array, value_class: OrganizationParameter
+        end
+        company = company_class.new(organizations: [{ team: [{ name: 'a' }, nil] }])
+
+        expect(company).not_to be_valid
+        expect(company.errors.to_hash).to eq('organizations.0.team.1': ['is invalid'])
+        expect(company.errors.full_messages).to eq(['Organizations 0 Team 1 is invalid'])
+        expect(company.errors.to_hash(false, structured: true))
+          .to eq(organizations: { '0': { team: { '1': ['is invalid'] } } })
+      end
+    end
+
+    context 'with validates on a dotted name' do
+      where(:attribute) { %i[address.city address.0 hobbies.0.name unknown.0] }
+      with_them do
+        it 'raises instead of silently validating nil' do
+          klass = Class.new(UserParameter) { def self.name = 'DottedParameter' }
+          klass.validates attribute, length: { maximum: 1 }
+          expect { klass.new(address: { city: 'Shibuya' }).valid? }.to raise_error(NoMethodError)
+        end
+      end
+    end
+
+    context 'with a validation context' do
+      let(:owner_class) do
+        item_class = Class.new(described_class) do
+          def self.name = 'ItemParameter'
+
+          attribute :name, :string
+          validates :name, presence: true, on: :create
+        end
+        Class.new(described_class) do
+          def self.name = 'OwnerParameter'
+
+          attribute :items, :array, value_class: item_class
+        end
+      end
+
+      it 'passes the context to array elements' do
+        owner = owner_class.new(items: [{ name: nil }])
+        expect(owner.valid?).to be(true)
+        expect(owner.valid?(:create)).to be(false)
+      end
+    end
+
     context 'with invalid object single object' do
       subject(:user_param) do
         build(:user_parameter,
