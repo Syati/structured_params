@@ -69,6 +69,7 @@ module StructuredParams
 
       # Whether value is the index-keyed form sent by fields_for,
       # e.g. { "0" => { name: "a" }, "1" => { name: "b" } }
+      # Matches the keys Strong Parameters permits, which include negative integers
       # : (untyped) -> bool
       def index_keyed_hash?: (untyped) -> bool
     end
