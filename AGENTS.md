@@ -83,3 +83,7 @@ bundle exec rubocop structured_params/lib/structured_params/params.rb
 - Rails / Ruby サポート範囲の変更
 
 利用者向け概要は `README.md`、詳細仕様は `structured_params/docs/*.md`、日本語 README が必要なら `README_ja.md` も更新します。
+
+## リリース
+
+手順とリリースノートの書き方は `CONTRIBUTING.md` の「Releasing」に従ってください。エージェントは下書きの Release まで作り、公開は人が行います。

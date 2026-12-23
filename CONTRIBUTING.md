@@ -226,6 +226,13 @@ To release a gem:
    - runs the specs, RuboCop and Steep, so a failure stops the release before anything is pushed;
    - builds the gem, pushes that commit to `main`, moves the Release's tag onto it, then publishes the gem to RubyGems through Trusted Publishing.
 
+Writing the release notes:
+
+- Read the diff since the gem's previous tag, and run the same inputs on the previous version and on `main` to see what changed for users. Pull request titles alone do not show this.
+- Until 1.0, raise the minor version when an output or a validation result changes; otherwise raise the patch version.
+- Write in English, in this order, leaving out empty sections: **Upgrade notes** (what changed and what to do about it), **Added**, **Fixed**, **Internal**. Use `###` headings, because the workflow puts the notes under a `##` heading in `CHANGELOG.md`. End each item with its pull request number and the notes with the Full Changelog link.
+- Save the Release as a draft first. A maintainer reviews and publishes it, because publishing releases the gem and a version cannot be reused.
+
 Things to know:
 
 - The Release creates its tag first, then the workflow commits the version and CHANGELOG and **force-moves the tag onto that commit**, so the tag contains exactly what is published. This needs permission to update tags (tag protection rules that forbid it would fail the job before anything is published).
