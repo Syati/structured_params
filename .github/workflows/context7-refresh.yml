@@ -1,0 +1,36 @@
+name: Refresh Context7
+
+# Asks Context7 to index the documentation on main again after a gem has been released.
+# Separate from the release workflows, so that a Context7 problem does not fail a release.
+# Run it by hand from the Actions tab after a change to the documentation only.
+on:
+  workflow_run:
+    # The `name:` of release.yml and release-openapi.yml
+    workflows: [ Release and Publish, Release structured_params-openapi ]
+    types: [ completed ]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Every Release also completes the other gem's workflow, as skipped.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      # A success means that the refresh has started, not that it has finished.
+      - name: Request a refresh
+        env:
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
+        run: |
+          if [ -z "$CONTEXT7_API_KEY" ]; then
+            echo "::error::The CONTEXT7_API_KEY secret is not set"
+            exit 1
+          fi
+          curl --silent --show-error --fail-with-body --max-time 30 --retry 3 \
+            -X POST https://context7.com/api/v1/refresh \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $CONTEXT7_API_KEY" \
+            -d '{"libraryName": "/syati/structured_params"}'
