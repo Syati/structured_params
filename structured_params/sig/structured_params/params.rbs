@@ -125,6 +125,11 @@ module StructuredParams
     # : () -> self
     def to_model: () -> self
 
+    # Array element paths such as :"hobbies.0" have no reader method.
+    # Return nil so that errors can be added to them; the value is only used for %{value} in messages.
+    # : (Symbol | String) -> untyped
+    def read_attribute_for_validation: (Symbol | String) -> untyped
+
     # Convert structured objects to Hash and get attributes
     # : (?symbolize: false, ?compact_mode: :none | :nil_only | :all_blank) -> Hash[String, untyped]
     # : (?symbolize: true, ?compact_mode: :none | :nil_only | :all_blank) -> Hash[Symbol, untyped]

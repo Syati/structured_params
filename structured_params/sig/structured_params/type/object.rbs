@@ -15,8 +15,19 @@ module StructuredParams
       def type: () -> Symbol
 
       # Cast value to StructuredParams::Params instance
+      # A value of the wrong type becomes nil; Params#valid? reports it as :invalid
       # : (untyped) -> StructuredParams::Params?
       def cast: (untyped) -> StructuredParams::Params?
+
+      # Whether value can be turned into a value_class instance
+      # : (untyped) -> bool
+      def castable?: (untyped) -> bool
+
+      # Whether value is the index-keyed form sent by fields_for for a list of objects,
+      # e.g. { "0" => { name: "a" }, "1" => { name: "b" } }
+      # Matches the keys Strong Parameters permits, which include negative integers
+      # : (untyped) -> bool
+      def index_keyed_hash?: (untyped) -> bool
 
       # Serialize (convert to Hash) the object
       # : (untyped) -> untyped

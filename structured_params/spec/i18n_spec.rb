@@ -36,6 +36,12 @@ RSpec.describe StructuredParams::I18n do
       end
     end
 
+    describe 'array element itself (parent.index)' do
+      it 'joins parent and index by default' do
+        expect(UserParameter.human_attribute_name(:'hobbies.0')).to eq('Hobbies 0')
+      end
+    end
+
     describe 'nested array attributes (parent.index.child)' do
       it 'joins parent, index, and child labels with spaces by default' do
         expect(UserParameter.human_attribute_name(:'hobbies.0.name')).to eq('Hobbies 0 Name')
@@ -99,6 +105,24 @@ RSpec.describe StructuredParams::I18n do
         it 'uses the default space-separated format' do
           expect(UserParameter.human_attribute_name(:'hobbies.0.name')).to eq('Hobbies 0 Name')
         end
+      end
+    end
+
+    describe 'array item format key (activemodel.errors.nested_attribute.array_item)' do
+      include_context 'with ja locale'
+
+      let(:ja_overrides) do
+        { activemodel: { errors: { nested_attribute: { array_item: '%<parent>s %<index>s 番目' } } } }
+      end
+
+      it 'builds labels using the configured format' do
+        expect(UserParameter.human_attribute_name(:'hobbies.0')).to eq('趣味 0 番目')
+      end
+
+      it 'is used in full messages' do
+        user_param = UserParameter.new(hobbies: [nil])
+        user_param.valid?
+        expect(user_param.errors.full_messages_for(:'hobbies.0')).to contain_exactly(start_with('趣味 0 番目'))
       end
     end
 

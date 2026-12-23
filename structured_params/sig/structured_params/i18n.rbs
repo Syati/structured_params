@@ -19,10 +19,12 @@ module StructuredParams
   #       errors:
   #         nested_attribute:
   #           array:  "%{parent} %{index} 番目の%{child}"
+  #           array_item: "%{parent} %{index} 番目"
   #           object: "%{parent}の%{child}"
   #
   # Without these keys the defaults are (with array_index_base: 0):
   #   array  → "<parent> <index> <child>"   (e.g. "Hobbies 0 Name")
+  #   array_item → "<parent> <index>"       (e.g. "Hobbies 0", an error on the element itself)
   #   object → "<parent> <child>"           (e.g. "Address Postal code")
   #
   # With array_index_base: 1 (human-friendly):
@@ -56,6 +58,13 @@ module StructuredParams
     #
     # : (Array[String], Hash[untyped, untyped]) -> String
     def resolve_nested_human_attribute_name: (Array[String], Hash[untyped, untyped]) -> String
+
+    # Label for an array element itself (e.g. "hobbies.0").
+    #
+    # Uses the i18n key activemodel.errors.nested_attribute.array_item (parent, index)
+    #
+    # : (String, String, Hash[untyped, untyped]) -> String
+    def build_array_item_label: (String, String, Hash[untyped, untyped]) -> String
 
     # Convert a parts array into (index_or_nil, attr) pairs.
     #

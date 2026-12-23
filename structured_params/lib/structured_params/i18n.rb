@@ -20,10 +20,12 @@ module StructuredParams
   #       errors:
   #         nested_attribute:
   #           array:  "%{parent} %{index} 番目の%{child}"
+  #           array_item: "%{parent} %{index} 番目"
   #           object: "%{parent}の%{child}"
   #
   # Without these keys the defaults are (with array_index_base: 0):
   #   array  → "<parent> <index> <child>"   (e.g. "Hobbies 0 Name")
+  #   array_item → "<parent> <index>"       (e.g. "Hobbies 0", an error on the element itself)
   #   object → "<parent> <child>"           (e.g. "Address Postal code")
   #
   # With array_index_base: 1 (human-friendly):
@@ -48,6 +50,12 @@ module StructuredParams
         parts = attribute.to_s.split('.')
         return super if parts.length == 1
         return super unless structured_attributes.key?(parts.first)
+
+        *parent, last = parts
+        if last.match?(/\A\d+\z/)
+          parent_label = human_attribute_name(parent.join('.'), options.slice(:locale))
+          return build_array_item_label(parent_label, last, options)
+        end
 
         resolve_nested_human_attribute_name(parts, options)
       end
@@ -75,6 +83,22 @@ module StructuredParams
         end
 
         label || parts.last.humanize
+      end
+
+      # Label for an array element itself (e.g. "hobbies.0").
+      #
+      # Uses the i18n key activemodel.errors.nested_attribute.array_item (parent, index)
+      #
+      #: (String, String, Hash[untyped, untyped]) -> String
+      def build_array_item_label(parent, index, options)
+        display_index = index.to_i + StructuredParams.configuration.array_index_base
+        ::I18n.t(
+          'activemodel.errors.nested_attribute.array_item',
+          parent: parent,
+          index: display_index,
+          default: "#{parent} #{display_index}",
+          **options.slice(:locale)
+        )
       end
 
       # Convert a parts array into (index_or_nil, attr) pairs.

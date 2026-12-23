@@ -178,6 +178,13 @@ module StructuredParams
       self
     end
 
+    # Array element paths such as :"hobbies.0" have no reader method.
+    # Return nil so that errors can be added to them; the value is only used for %{value} in messages.
+    #: (Symbol | String) -> untyped
+    def read_attribute_for_validation(attribute)
+      attribute.to_s.include?('.') ? nil : super
+    end
+
     # Convert structured objects to Hash and get attributes
     #: (?symbolize: false, ?compact_mode: :none | :nil_only | :all_blank) -> Hash[String, untyped]
     #: (?symbolize: true, ?compact_mode: :none | :nil_only | :all_blank) -> Hash[Symbol, untyped]
@@ -274,9 +281,11 @@ module StructuredParams
     def validate_structured_parameters
       self.class.structured_attributes.each_key do |name|
         value = attribute(name)
-        next if value.blank?
 
         case value
+        when nil
+          # Casting returns nil for a value of the wrong type
+          errors.add(name.to_sym, :invalid) unless @attributes[name.to_s].value_before_type_cast.nil?
         when Array
           validate_structured_array(name, value)
         else
@@ -289,10 +298,14 @@ module StructuredParams
     #: (Symbol, Array[untyped]) -> void
     def validate_structured_array(attr_name, array_value)
       array_value.each_with_index do |item, index|
-        next if item.valid?(validation_context)
+        next if item&.valid?(validation_context)
 
         error_path = format_error_path(attr_name, index)
-        import_structured_errors(item.errors, error_path)
+        if item.nil?
+          errors.add(error_path.to_sym, :invalid)
+        else
+          import_structured_errors(item.errors, error_path)
+        end
       end
     end
 
@@ -318,7 +331,7 @@ module StructuredParams
     def serialize_structured_value(value, compact_mode: :none)
       case value
       when Array
-        result = value.map { |item| item.attributes(symbolize: false, compact_mode: compact_mode) }
+        result = value.map { |item| item&.attributes(symbolize: false, compact_mode: compact_mode) }
 
         case compact_mode
         when :all_blank

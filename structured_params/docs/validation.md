@@ -103,3 +103,18 @@ end
 ```
 
 Each element of the `hobbies` array is validated automatically when `valid?` is called — no `validates` declaration is needed on the parent class for array attributes.
+
+### Values of the Wrong Type
+
+A nested value of the wrong type is cast to `nil` and reported as an `:invalid` error instead of raising.
+
+```ruby
+user_params = UserParams.new(name: "Alice", address: "x", hobbies: [nil])
+user_params.valid?                 # => false
+user_params.errors[:address]       # => ["is invalid", "can't be blank"]
+user_params.errors[:"hobbies.0"]   # => ["is invalid"]
+```
+
+With `ActionController::Parameters`, Strong Parameters drops scalars given for a nested attribute (`address: "x"`) and non-object array elements (`hobbies: [nil]`) before casting. No `:invalid` error is added for them, and the remaining elements are renumbered. To reject `address: "x"` as well, add `validates :address, presence: true`.
+
+Passing something other than a Hash or `ActionController::Parameters` directly to `UserParams.new` still raises `ArgumentError`.

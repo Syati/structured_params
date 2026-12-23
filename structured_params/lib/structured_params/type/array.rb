@@ -28,11 +28,13 @@ module StructuredParams
       end
 
       # Cast value to array and convert each element to appropriate type
+      # For object arrays, a value of the wrong type becomes nil, and so does each element of the wrong type
+      # (keeping its position); Params#valid? reports them as :invalid
       #: (untyped) -> ::Array[untyped]?
       def cast(value)
         return nil if value.nil?
 
-        ensure_array(value).map { |item| cast_item(item) }
+        ensure_array(value)&.map { |item| @item_type.cast(item) }
       end
 
       # Serialize array (convert each element to Hash)
@@ -74,16 +76,6 @@ module StructuredParams
 
       private
 
-      # Cast single item (delegate to new method)
-      #: (untyped) -> untyped
-      def cast_item(item)
-        if item_type_is_structured_params_object?
-          @item_type.value_class.new(item)
-        else
-          @item_type.cast(item)
-        end
-      end
-
       # Parameter validation
       #: (singleton(StructuredParams::Params)?, Symbol?) -> void
       def validate_parameters!(value_class, value_type)
@@ -106,23 +98,14 @@ module StructuredParams
         end
       end
 
-      # Convert value to array
-      #: (untyped) -> ::Array[untyped]
+      # Convert value to array (nil if it cannot be an array of objects)
+      #: (untyped) -> ::Array[untyped]?
       def ensure_array(value)
         return value if value.is_a?(::Array)
-        return value.values if index_keyed_hash?(value)
+        return [value] unless item_type_is_structured_params_object?
+        return value.values if @item_type.index_keyed_hash?(value)
 
-        [value]
-      end
-
-      # Whether value is the index-keyed form sent by fields_for,
-      # e.g. { "0" => { name: "a" }, "1" => { name: "b" } }
-      #: (untyped) -> bool
-      def index_keyed_hash?(value)
-        return false unless item_type_is_structured_params_object?
-        return false unless value.is_a?(::Hash) || value.is_a?(::ActionController::Parameters)
-
-        !value.empty? && value.keys.all? { |key| key.to_s.match?(/\A\d+\z/) }
+        [value] if @item_type.castable?(value)
       end
     end
   end
