@@ -201,10 +201,39 @@ RSpec.describe StructuredParams::Errors do
           end
         end
 
-        it 'does not change the flat messages' do
-          %w[hobbies hobbies.0.name].each { |attribute| errors.add(attribute, 'is invalid') }
+        it 'keeps every message in order when an attribute has several errors' do
+          %w[first second].each { |message| errors.add('hobbies', message) }
+          errors.add('hobbies.0.name', 'nested')
+          errors.add('address.postal_code', 'nested')
+          %w[first second].each { |message| errors.add('address', message) }
 
-          expect { errors_to_hash }.not_to(change(errors, :to_hash))
+          expect(errors_to_hash).to eq(
+            hobbies: { base: %w[first second], '0': { name: ['nested'] } },
+            address: { base: %w[first second], postal_code: ['nested'] }
+          )
+        end
+
+        it 'keeps errors on the object itself at the top-level :base' do
+          errors.add(:base, 'on user')
+          errors.add('address', 'on address')
+          errors.add('address.postal_code', 'nested')
+
+          expect(errors_to_hash).to eq(
+            base: ['on user'], address: { base: ['on address'], postal_code: ['nested'] }
+          )
+        end
+
+        context 'with full_messages = true' do
+          let(:option_full_messages) { true }
+
+          it 'keeps both as full messages' do
+            errors.add('hobbies', 'is too short')
+            errors.add('hobbies.0.name', "can't be blank")
+
+            expect(errors_to_hash).to eq(
+              hobbies: { base: ['Hobbies is too short'], '0': { name: ["Hobbies 0 Name can't be blank"] } }
+            )
+          end
         end
       end
 

@@ -47,7 +47,7 @@ user_params.errors.to_hash(true, structured: true)
 #    }
 ```
 
-When an attribute has both its own errors and nested ones, its own errors are placed under `:base`. An attribute with only its own errors stays an array.
+When an attribute has both its own errors and nested ones, its own errors are placed under `:base`, together with any errors the nested object added to its own `:base`. An attribute with only its own errors stays an array.
 
 ```ruby
 user_params.errors.to_hash
