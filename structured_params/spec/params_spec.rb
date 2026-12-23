@@ -171,6 +171,9 @@ RSpec.describe StructuredParams::Params do
           ['empty array for object', { address: [] }, :address],
           ['string for object', { address: 'x' }, :address],
           ['string for array', { hobbies: 'x' }, :hobbies],
+          ['empty string for object', { address: '' }, :address],
+          ['empty string for array', { hobbies: '' }, :hobbies],
+          ['instance of another class', { address: HobbyParameter.new(name: 'a') }, :address],
           ['nil element', { hobbies: [nil] }, :'hobbies.0'],
           ['string element after a hash', { hobbies: [{ name: 'a' }, 'x'] }, :'hobbies.1']
         ]
@@ -186,6 +189,12 @@ RSpec.describe StructuredParams::Params do
       it 'serializes them as nil' do
         attributes = UserParameter.new(address: 'x', hobbies: [nil]).attributes
         expect(attributes).to include('address' => nil, 'hobbies' => [nil])
+      end
+
+      it 'drops nil elements when serializing with a compact_mode' do
+        user_param = UserParameter.new(hobbies: [nil, { name: 'a' }])
+        expect(user_param.attributes(compact_mode: :nil_only)['hobbies']).to eq([{ 'name' => 'a' }])
+        expect(user_param.attributes(compact_mode: :all_blank)['hobbies']).to eq([{ 'name' => 'a' }])
       end
 
       it 'does not add an error for nil or an empty array' do
@@ -207,6 +216,39 @@ RSpec.describe StructuredParams::Params do
         expect(company.errors.full_messages).to eq(['Organizations 0 Team 1 is invalid'])
         expect(company.errors.to_hash(false, structured: true))
           .to eq(organizations: { '0': { team: { '1': ['is invalid'] } } })
+      end
+    end
+
+    context 'with validates on a dotted name' do
+      where(:attribute) { %i[address.city address.0 hobbies.0.name unknown.0] }
+      with_them do
+        it 'raises instead of silently validating nil' do
+          klass = Class.new(UserParameter) { def self.name = 'DottedParameter' }
+          klass.validates attribute, length: { maximum: 1 }
+          expect { klass.new(address: { city: 'Shibuya' }).valid? }.to raise_error(NoMethodError)
+        end
+      end
+    end
+
+    context 'with a validation context' do
+      let(:owner_class) do
+        item_class = Class.new(described_class) do
+          def self.name = 'ItemParameter'
+
+          attribute :name, :string
+          validates :name, presence: true, on: :create
+        end
+        Class.new(described_class) do
+          def self.name = 'OwnerParameter'
+
+          attribute :items, :array, value_class: item_class
+        end
+      end
+
+      it 'passes the context to array elements' do
+        owner = owner_class.new(items: [{ name: nil }])
+        expect(owner.valid?).to be(true)
+        expect(owner.valid?(:create)).to be(false)
       end
     end
 

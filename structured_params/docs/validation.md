@@ -8,6 +8,7 @@ Since StructuredParams inherits from ActiveModel, you can use all standard Activ
 - [Validate Raw Input (`validates_raw`)](#validate-raw-input-validates_raw)
   - [Combining `validates_raw` and `validates`](#combining-validates_raw-and-validates)
 - [Nested Validation](#nested-validation)
+  - [Values of the Wrong Type](#values-of-the-wrong-type)
 
 ## Basic Validations
 
@@ -115,6 +116,8 @@ user_params.errors[:address]       # => ["is invalid", "can't be blank"]
 user_params.errors[:"hobbies.0"]   # => ["is invalid"]
 ```
 
+Array elements can therefore be `nil` in your own validations. Use `hobbies&.compact` when calling methods on them.
+
 With `ActionController::Parameters`, Strong Parameters drops scalars given for a nested attribute (`address: "x"`) and non-object array elements (`hobbies: [nil]`) before casting. No `:invalid` error is added for them, and the remaining elements are renumbered. To reject `address: "x"` as well, add `validates :address, presence: true`.
 
-Passing something other than a Hash or `ActionController::Parameters` directly to `UserParams.new` still raises `ArgumentError`.
+Passing something other than a Hash or `ActionController::Parameters` directly to `UserParams.new` still raises `ArgumentError`. A plain Hash with unknown keys for a nested attribute still raises `ActiveModel::UnknownAttributeError` when the attribute is first read or validated.

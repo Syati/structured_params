@@ -19,7 +19,7 @@ module StructuredParams
       # : (untyped) -> StructuredParams::Params?
       def cast: (untyped) -> StructuredParams::Params?
 
-      # Whether value can be turned into a value_class instance
+      # Whether value has the right type for value_class (attribute names are not checked)
       # : (untyped) -> bool
       def castable?: (untyped) -> bool
 

@@ -35,7 +35,7 @@ module StructuredParams
         @value_class.new(value) # call new directly instead of cast_value method
       end
 
-      # Whether value can be turned into a value_class instance
+      # Whether value has the right type for value_class (attribute names are not checked)
       #: (untyped) -> bool
       def castable?(value)
         case value

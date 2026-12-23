@@ -40,6 +40,12 @@ RSpec.describe StructuredParams::I18n do
       it 'joins parent and index by default' do
         expect(UserParameter.human_attribute_name(:'hobbies.0')).to eq('Hobbies 0')
       end
+
+      it 'uses the default label in full messages' do
+        user_param = UserParameter.new(hobbies: [nil])
+        user_param.valid?
+        expect(user_param.errors.full_messages_for(:'hobbies.0')).to eq(['Hobbies 0 is invalid'])
+      end
     end
 
     describe 'nested array attributes (parent.index.child)' do
@@ -227,6 +233,7 @@ RSpec.describe StructuredParams::I18n do
           errors: {
             nested_attribute: {
               array: '%<parent>s %<index>s 番目の%<child>s',
+              array_item: '%<parent>s %<index>s 番目',
               object: '%<parent>sの%<child>s'
             }
           }
@@ -241,6 +248,12 @@ RSpec.describe StructuredParams::I18n do
         end
       end
 
+      it 'resolves array element labels in ja' do
+        I18n.with_locale(:en) do
+          expect(UserParameter.human_attribute_name(:'hobbies.0', locale: :ja)).to eq('趣味 0 番目')
+        end
+      end
+
       it 'resolves object attribute labels in ja' do
         I18n.with_locale(:en) do
           expect(UserParameter.human_attribute_name(:'address.postal_code', locale: :ja)).to eq('住所の郵便番号')
@@ -251,6 +264,10 @@ RSpec.describe StructuredParams::I18n do
     context 'when locale: :en is passed while the current locale is :ja' do
       it 'resolves array attribute labels in en' do
         expect(UserParameter.human_attribute_name(:'hobbies.0.name', locale: :en)).to eq('Hobbies 0 Name')
+      end
+
+      it 'resolves array element labels in en' do
+        expect(UserParameter.human_attribute_name(:'hobbies.0', locale: :en)).to eq('Hobbies 0')
       end
 
       it 'resolves object attribute labels in en' do
@@ -287,6 +304,10 @@ RSpec.describe StructuredParams::I18n do
         # path .0. → display 1, path .2. → display 3
         expect(UserParameter.human_attribute_name(:'hobbies.0.name')).to eq('Hobbies 1 Name')
         expect(UserParameter.human_attribute_name(:'hobbies.2.name')).to eq('Hobbies 3 Name')
+      end
+
+      it 'adds 1 to the index of the element itself' do
+        expect(UserParameter.human_attribute_name(:'hobbies.0')).to eq('Hobbies 1')
       end
 
       it 'applies to API param error messages as well as Form Object full_messages (same code path)' do

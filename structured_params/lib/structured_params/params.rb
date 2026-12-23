@@ -180,9 +180,10 @@ module StructuredParams
 
     # Array element paths such as :"hobbies.0" have no reader method.
     # Return nil so that errors can be added to them; the value is only used for %{value} in messages.
+    # Other dotted names still raise, so that validates :'address.city' does not silently check nil.
     #: (Symbol | String) -> untyped
     def read_attribute_for_validation(attribute)
-      attribute.to_s.include?('.') ? nil : super
+      array_element_path?(attribute) ? nil : super
     end
 
     # Convert structured objects to Hash and get attributes
@@ -209,6 +210,15 @@ module StructuredParams
     end
 
     private
+
+    # Whether attribute is the path of an element of an array attribute (e.g. "hobbies.0")
+    #: (Symbol | String) -> bool
+    def array_element_path?(attribute)
+      name, index, *rest = attribute.to_s.split('.')
+      return false unless rest.empty? && index&.match?(/\A\d+\z/)
+
+      self.class.attribute_types[name].is_a?(Type::Array)
+    end
 
     # Process input parameters
     #: (untyped) -> Hash[untyped, untyped]
