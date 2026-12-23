@@ -18,6 +18,7 @@ Classes whose names end with `Form` automatically require and permit the nested 
 - [i18n Support](#i18n-support)
   - [Setting Up Translation Files](#setting-up-translation-files)
   - [Customizing Nested Attribute Labels](#customizing-nested-attribute-labels)
+  - [Labelling Array Elements](#labelling-array-elements)
 - [API Integration](#api-integration)
 - [Strong Parameters Integration](#strong-parameters-integration)
 - [Testing](#testing)
@@ -311,6 +312,51 @@ Examples:
 
 - `UserParameter.human_attribute_name(:'hobbies.0.name')      # => "趣味 0 番目の名前"`
 - `UserParameter.human_attribute_name(:'address.postal_code')  # => "住所の郵便番号"`
+
+### Labelling Array Elements
+
+By default an array element is identified by its index. Define `item_label` on the element class to show something easier to find instead, such as a product code.
+
+```ruby
+class OrderItemParams < StructuredParams::Params
+  attribute :code, :string
+  attribute :quantity, :integer
+
+  validates :quantity, numericality: { greater_than: 0 }
+
+  def item_label = code
+end
+
+class OrderParams < StructuredParams::Params
+  attribute :items, :array, value_class: OrderItemParams
+end
+
+order = OrderParams.new(items: [{ code: "ABC-123", quantity: 0 }])
+order.valid?
+order.errors.full_messages  # => ["Items ABC-123 Quantity must be greater than 0"]
+order.errors.attribute_names # => [:"items.0.quantity"]
+```
+
+A `nil` or blank label falls back to the index, and error keys do not change. An attribute named `item_label` is also used as the label.
+
+- `item_label` is called on elements that failed validation, so allow for `nil` attributes (e.g. `code&.upcase`).
+- The label is read when `full_messages` is called. If you reorder the array after validation, call `valid?` again first.
+
+These i18n keys set the format when there is a label. `%{index}` is also available. Without them the parts are joined with spaces; `array` and `array_item` are not used for labelled elements, so define these as well if you customized those.
+
+- `activemodel.errors.nested_attribute.array_labeled` — e.g. `items.0.quantity` (uses `%{parent}`, `%{label}`, `%{child}`)
+- `activemodel.errors.nested_attribute.array_item_labeled` — e.g. `items.0` (uses `%{parent}`, `%{label}`)
+
+```yaml
+ja:
+  activemodel:
+    errors:
+      nested_attribute:
+        array_labeled: "%{parent}「%{label}」の%{child}"
+        array_item_labeled: "%{parent}「%{label}」"
+```
+
+`human_attribute_name` is a class method, so it only uses labels when given the instance: `OrderParams.human_attribute_name(:'items.0.quantity', base: order)`.
 
 ## API Integration
 

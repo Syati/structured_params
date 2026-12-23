@@ -30,8 +30,35 @@ module StructuredParams
   #
   # With array_index_base: 1 (human-friendly):
   #   array  → "Hobbies 1 Name"
+  #
+  # == Labelling array elements
+  #
+  # Define +item_label+ on the element class to show it instead of the index in
+  # +full_messages+. A blank label falls back to the index.
+  #
+  #   class HobbyParams < StructuredParams::Params
+  #     attribute :name, :string
+  #     attribute :level, :integer
+  #
+  #     def item_label = name
+  #   end
+  #   # => "Hobbies Tennis Level is not included in the list"
+  #
+  # The formats are array_labeled (parent, label, child) and array_item_labeled
+  # (parent, label); +index+ is available in both. Without these keys the parts are
+  # joined with spaces; array and array_item are not used for labelled elements.
   module I18n
     extend ActiveSupport::Concern
+
+    # Values are interpolated, never embedded, so that "%{...}" in a label is kept as is.
+    DEFAULT_FORMATS = {
+      array: '%<parent>s %<index>s %<child>s',
+      array_labeled: '%<parent>s %<label>s %<child>s',
+      array_item: '%<parent>s %<index>s',
+      array_item_labeled: '%<parent>s %<label>s',
+      object: '%<parent>s %<child>s'
+    }.freeze #: Hash[Symbol, String]
+    private_constant :DEFAULT_FORMATS
 
     class_methods do # rubocop:disable Metrics/BlockLength
       # Override human_attribute_name to resolve nested dot-notation paths.
@@ -45,6 +72,8 @@ module StructuredParams
       # Example with i18n (ja) and array_index_base: 1:
       #   human_attribute_name(:'hobbies.0.name') # => "趣味 1 番目の名前"
       #
+      # Pass the instance as +:base+ (as +full_messages+ does) to use the +item_label+ of array elements.
+      #
       #: (Symbol | String, ?Hash[untyped, untyped]) -> String
       def human_attribute_name(attribute, options = {})
         parts = attribute.to_s.split('.')
@@ -53,8 +82,8 @@ module StructuredParams
 
         *parent, last = parts
         if last.match?(/\A\d+\z/)
-          parent_label = human_attribute_name(parent.join('.'), options.slice(:locale))
-          return build_array_item_label(parent_label, last, options)
+          parent_label = human_attribute_name(parent.join('.'), options.slice(:locale, :base))
+          return build_nested_label(parent_label, parts, nil, options)
         end
 
         resolve_nested_human_attribute_name(parts, options)
@@ -76,55 +105,64 @@ module StructuredParams
         klass = self
         inner_opts = options.slice(:locale)
 
-        attr_segments(parts).each do |index, attr|
+        attr_segments(parts).each do |item_path, attr|
           human = klass&.human_attribute_name(attr, inner_opts) || attr.humanize
-          label = build_nested_label(label, index, human, options)
+          label = build_nested_label(label, item_path, human, options)
           klass &&= klass.structured_attributes[attr]
         end
 
         label || parts.last.humanize
       end
 
-      # Label for an array element itself (e.g. "hobbies.0").
+      # item_label of the array element at +item_path+ (e.g. ["hobbies", "0"]), or nil
+      # if +base+ is not given, there is no such element, or the label is blank.
       #
-      # Uses the i18n key activemodel.errors.nested_attribute.array_item (parent, index)
-      #
-      #: (String, String, Hash[untyped, untyped]) -> String
-      def build_array_item_label(parent, index, options)
-        display_index = index.to_i + StructuredParams.configuration.array_index_base
-        ::I18n.t(
-          'activemodel.errors.nested_attribute.array_item',
-          parent: parent,
-          index: display_index,
-          default: "#{parent} #{display_index}",
-          **options.slice(:locale)
-        )
+      #: (Array[String], untyped) -> String?
+      def item_label_at(item_path, base)
+        return unless base.is_a?(self)
+
+        item = item_path.reduce(base) { |node, part| nested_value(node, part) }
+        # Not respond_to?: ActiveModel's serializes the whole item when the method is missing
+        item.item_label.to_s.presence if item.class.method_defined?(:item_label)
       end
 
-      # Convert a parts array into (index_or_nil, attr) pairs.
+      # Element of an array, or the cast value of a structured attribute
+      #: (untyped, String) -> untyped
+      def nested_value(node, part)
+        case node
+        when Array then node[part.to_i]
+        # Same reader as validation, so that indices match even if the public one is overridden
+        when Params then node.send(:attribute, part) if node.class.structured_attributes.key?(part)
+        end
+      end
+
+      # Convert a parts array into (item_path_or_nil, attr) pairs, where item_path
+      # is the path of the array element that has attr.
       #
-      #   attr_segments(["hobbies", "0", "name"]) #=> [[nil, "hobbies"], ["0", "name"]]
-      #   attr_segments(["address", "postal_code"]) #=> [[nil, "address"], [nil, "postal_code"]]
+      #   attr_segments(["hobbies", "0", "name"])
+      #   #=> [[nil, "hobbies"], [["hobbies", "0"], "name"]]
+      #   attr_segments(["address", "postal_code"])
+      #   #=> [[nil, "address"], [nil, "postal_code"]]
       #
-      #: (Array[String]) -> Array[[String?, String]]
+      #: (Array[String]) -> Array[[Array[String]?, String]]
       def attr_segments(parts)
-        index = nil
-        parts.each_with_object([]) do |part, segments|
+        item_path = nil
+        parts.each_with_index.with_object([]) do |(part, i), segments|
           if part.match?(/\A\d+\z/)
-            index = part
+            item_path = parts[0..i]
           else
-            segments << [index, part]
-            index = nil
+            segments << [item_path, part]
+            item_path = nil
           end
         end
       end
 
-      # Combine +result+ (accumulated label so far), an optional array +index+,
-      # and the new +attr_human+ into a single label string.
+      # Combine +parent+ (accumulated label so far), the array element at +item_path+
+      # (nil if not in an array), and the +child+ attribute label (nil for the element
+      # itself) into a single label string.
       #
-      # Uses the i18n keys:
-      #   activemodel.errors.nested_attribute.array  (parent, index, child)
-      #   activemodel.errors.nested_attribute.object (parent, child)
+      # Uses the i18n keys under activemodel.errors.nested_attribute
+      # (see StructuredParams::I18n for the list).
       #
       # The index value passed to the i18n template is adjusted by
       # +StructuredParams.configuration.array_index_base+:
@@ -134,31 +172,37 @@ module StructuredParams
       # The +locale:+ key from +options+ is forwarded to ::I18n.t so that an
       # explicit locale passed to human_attribute_name is honoured.
       #
-      #: (String?, String?, String, Hash[untyped, untyped]) -> String
-      def build_nested_label(result, index, attr_human, options)
-        return attr_human if result.nil?
+      #: (String?, Array[String]?, String?, Hash[untyped, untyped]) -> String
+      def build_nested_label(parent, item_path, child, options)
+        return child.to_s if parent.nil?
 
-        i18n_opts = options.slice(:locale)
+        values = { parent: parent, child: child, **item_values(item_path, options[:base]) }.compact
+        format = nested_format(values)
 
-        if index
-          display_index = index.to_i + StructuredParams.configuration.array_index_base
-          ::I18n.t(
-            'activemodel.errors.nested_attribute.array',
-            parent: result,
-            index: display_index,
-            child: attr_human,
-            default: "#{result} #{display_index} #{attr_human}",
-            **i18n_opts
-          )
-        else
-          ::I18n.t(
-            'activemodel.errors.nested_attribute.object',
-            parent: result,
-            child: attr_human,
-            default: "#{result} #{attr_human}",
-            **i18n_opts
-          )
-        end
+        ::I18n.t(
+          "activemodel.errors.nested_attribute.#{format}",
+          default: DEFAULT_FORMATS[format],
+          **values,
+          **options.slice(:locale)
+        )
+      end
+
+      #: (Array[String]?, untyped) -> Hash[Symbol, untyped]
+      def item_values(item_path, base)
+        return {} unless item_path
+
+        {
+          index: item_path.last.to_i + StructuredParams.configuration.array_index_base,
+          label: item_label_at(item_path, base)
+        }
+      end
+
+      #: (Hash[Symbol, untyped]) -> Symbol
+      def nested_format(values)
+        return :object unless values.key?(:index)
+        return values.key?(:label) ? :array_labeled : :array if values.key?(:child)
+
+        values.key?(:label) ? :array_item_labeled : :array_item
       end
     end
   end
