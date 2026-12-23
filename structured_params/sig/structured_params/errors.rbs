@@ -5,16 +5,16 @@ module StructuredParams
   class Errors < ActiveModel::Errors
     # Override to_hash to maintain compatibility with ActiveModel::Errors by default
     # Add structured option to get nested structure for dot-notation attributes
-    # : (?bool, ?structured: false) -> Hash[Symbol, String]
+    # : (?bool, ?structured: false) -> Hash[Symbol, Array[String]]
     # : (?bool, structured: bool) -> Hash[Symbol, untyped]
     # rubocop:disable-next Style/OptionalBooleanParameter
-    def to_hash: (?bool, ?structured: false) -> Hash[Symbol, String]
+    def to_hash: (?bool, ?structured: false) -> Hash[Symbol, Array[String]]
                | (?bool, structured: bool) -> Hash[Symbol, untyped]
 
     # Override as_json to support structured option
     # This maintains compatibility with ActiveModel::Errors while adding structured functionality
-    # : (?{ full_messages?: bool, structured?: bool }?) -> Hash[Symbol, untyped]
-    def as_json: (?{ :full_messages? => bool, :structured? => bool }?) -> Hash[Symbol, untyped]
+    # : (?{ ?full_messages: bool, ?structured: bool }?) -> Hash[Symbol, untyped]
+    def as_json: (?{ ?full_messages: bool, ?structured: bool }?) -> Hash[Symbol, untyped]
 
     # Override messages to support structured option
     # This maintains compatibility with ActiveModel::Errors while adding structured functionality

@@ -6,8 +6,10 @@ StructuredParams provides multiple ways to serialize parameter objects to Hash o
 
 - [attributes Method](#attributes-method)
 - [Symbol vs String Keys](#symbol-vs-string-keys)
+- [Removing Empty Values](#removing-empty-values)
 - [JSON Serialization](#json-serialization)
 - [Integration with ActiveRecord](#integration-with-activerecord)
+  - [Partial Updates (PATCH)](#partial-updates-patch)
 
 ## attributes Method
 
@@ -43,6 +45,26 @@ user_params.attributes                    # => string keys (default)
 user_params.attributes(symbolize: true)   # => symbol keys
 ```
 
+## Removing Empty Values
+
+Pass `compact_mode` to drop empty values at every level, including array elements.
+
+| `compact_mode` | Removes |
+|---|---|
+| `:none` (default) | nothing |
+| `:nil_only` | `nil` |
+| `:all_blank` | everything that is `blank?`: `nil`, `""`, `[]`, `{}` and also `false` |
+
+```ruby
+params = UserParams.new(name: "", active: false, age: nil)
+
+params.attributes                             # => { "name" => "", "active" => false, "age" => nil }
+params.attributes(compact_mode: :nil_only)    # => { "name" => "", "active" => false }
+params.attributes(compact_mode: :all_blank)   # => {}
+```
+
+> **Note:** `:all_blank` removes `false`. Use `:nil_only` when a class has boolean attributes.
+
 ## JSON Serialization
 
 StructuredParams integrates with Rails' JSON serialization:
@@ -60,7 +82,7 @@ Pass `attributes` directly to ActiveRecord models:
 ```ruby
 class UsersController < ApplicationController
   def create
-    user_params = UserParams.new(params[:user])
+    user_params = UserParams.new(params.require(:user))
     
     if user_params.valid?
       # Pass all attributes at once
@@ -78,3 +100,23 @@ class UsersController < ApplicationController
   end
 end
 ```
+
+### Partial Updates (PATCH)
+
+`attributes` includes every declared attribute, and one that was not sent is `nil`. Passing it to `update` therefore overwrites existing values with `nil`. Keep only the keys that were sent:
+
+```ruby
+def update
+  user = User.find(params[:id])
+  user_params = UserParams.new(params)
+
+  if user_params.valid?
+    user.update!(user_params.attributes.slice(*params.keys))
+    render json: user
+  else
+    render json: { errors: user_params.errors }, status: :unprocessable_entity
+  end
+end
+```
+
+A key sent as `null` is kept, so clients can still clear a value. `slice` only looks at the top level: attributes missing from a nested object that was sent are still `nil`.

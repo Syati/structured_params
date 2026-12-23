@@ -24,7 +24,7 @@ end
 
 # Usage in controller
 def create
-  user_params = UserParams.new(params[:user])
+  user_params = UserParams.new(params.require(:user))
   if user_params.valid?
     User.create!(user_params.attributes)
   else

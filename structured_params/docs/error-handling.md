@@ -8,7 +8,7 @@ StructuredParams provides enhanced error handling for nested structures via a cu
 - [Structured Error Format](#structured-error-format)
 - [Custom Error Key Formatting](#custom-error-key-formatting)
 - [API Response Examples](#api-response-examples)
-  - [Flat Error Format](#flat-error-format)
+  - [Structured Error Response](#structured-error-response)
   - [JSON:API Pointer Format](#jsonapi-pointer-format)
 
 ## Basic Error Access
@@ -23,7 +23,7 @@ user_params.errors.to_hash
 
 # Full error messages
 user_params.errors.full_messages
-# => ["Name can't be blank", "Address postal code can't be blank"]
+# => ["Name can't be blank", "Address Postal code can't be blank"]
 ```
 
 ## Structured Error Format
@@ -43,7 +43,7 @@ user_params.errors.to_hash(false, structured: true)
 user_params.errors.to_hash(true, structured: true)
 # => {
 #      :name => ["Name can't be blank"],
-#      :address => { :postal_code => ["Address postal code can't be blank"] }
+#      :address => { :postal_code => ["Address Postal code can't be blank"] }
 #    }
 ```
 
@@ -67,7 +67,7 @@ user_params.errors.to_hash.transform_keys { |key| "/#{key.to_s.gsub('.', '/')}" 
 
 # Uppercase format
 user_params.errors.to_hash.transform_keys(&:upcase)
-# => { "NAME" => ["can't be blank"], "ADDRESS.POSTAL_CODE" => ["can't be blank"] }
+# => { :NAME => ["can't be blank"], :'ADDRESS.POSTAL_CODE' => ["can't be blank"] }
 
 # Custom prefix
 user_params.errors.to_hash.transform_keys { |key| "field_#{key}" }
@@ -76,14 +76,14 @@ user_params.errors.to_hash.transform_keys { |key| "field_#{key}" }
 
 ## API Response Examples
 
-### Flat Error Format
+### Structured Error Response
 
 A simple pattern that renders the structured error hash directly in the response.
 
 ```ruby
 class UsersController < ApplicationController
   def create
-    user_params = UserParams.new(params[:user])
+    user_params = UserParams.new(params.require(:user))
     
     if user_params.valid?
       User.create!(user_params.attributes)
@@ -104,7 +104,7 @@ Produces errors that conform to the [JSON:API](https://jsonapi.org/) specificati
 
 ```ruby
 def create
-  user_params = UserParams.new(params[:user])
+  user_params = UserParams.new(params.require(:user))
   
   if user_params.valid?
     # ... success handling
