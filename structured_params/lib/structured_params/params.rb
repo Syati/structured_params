@@ -110,11 +110,17 @@ module StructuredParams
       #   # equivalent to:
       #   params.permit(*UserParams.permit_attribute_names)
       #
+      # Raises ActionController::ParameterMissing when the required key is missing or its value is
+      # not a Hash (e.g. "user=x"), so that Rails responds with 400.
+      #
       #: (ActionController::Parameters params, ?require: bool) -> ActionController::Parameters
       def permit(params, require: true)
         if require
           key = model_name.param_key.to_sym
-          params.require(key).permit(*permit_attribute_names)
+          nested = params.require(key)
+          raise ActionController::ParameterMissing.new(key, params.keys) unless nested.respond_to?(:permit)
+
+          nested.permit(*permit_attribute_names)
         else
           params.permit(*permit_attribute_names)
         end

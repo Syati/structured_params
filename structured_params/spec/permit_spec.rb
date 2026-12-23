@@ -34,6 +34,18 @@ RSpec.describe 'StructuredParams::Params.permit' do
       end.to raise_error(ActionController::ParameterMissing)
     end
 
+    context 'when the value of the required key is not a Hash' do
+      where(:value) { ['x', ['x'], [{ name: 'a' }], 1] }
+      with_them do
+        let(:params) { ActionController::Parameters.new(user_registration: value) }
+
+        it 'raises ParameterMissing' do
+          expect { UserRegistrationForm.permit(params) }.to raise_error(ActionController::ParameterMissing)
+          expect { UserRegistrationForm.new(params) }.to raise_error(ActionController::ParameterMissing)
+        end
+      end
+    end
+
     context 'with nested objects' do
       let(:params) do
         ActionController::Parameters.new(
