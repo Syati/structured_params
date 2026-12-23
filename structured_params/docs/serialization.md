@@ -47,7 +47,7 @@ user_params.attributes(symbolize: true)   # => symbol keys
 
 ## Removing Empty Values
 
-Pass `compact_mode` to drop empty values at every level, including array elements.
+Pass `compact_mode` to drop empty values, including those inside nested objects and arrays of objects. Elements of primitive arrays (`value_type:`) are kept as they are: `[nil, "", "ruby"]` does not change.
 
 | `compact_mode` | Removes |
 |---|---|
