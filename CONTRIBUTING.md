@@ -223,6 +223,7 @@ To release a gem:
 3. Publishing the Release runs the workflow, which:
    - checks that the tag looks like `vX.Y.Z` / `openapi-vX.Y.Z`, that its commit is on `main`, and that the version does not go backwards;
    - sets `VERSION`, prepends the release notes to the gem's `CHANGELOG.md` and commits both;
+   - runs the specs, RuboCop and Steep, so a failure stops the release before anything is pushed;
    - builds the gem, pushes that commit to `main`, moves the Release's tag onto it, then publishes the gem to RubyGems through Trusted Publishing.
 
 Things to know:
