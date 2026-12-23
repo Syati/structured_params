@@ -44,7 +44,8 @@ module StructuredParams
   #   # => "Hobbies Tennis Level is not included in the list"
   #
   # The formats are array_labeled (parent, label, child) and array_item_labeled
-  # (parent, label); +index+ is available in both.
+  # (parent, label); +index+ is available in both. Without these keys the parts are
+  # joined with spaces; array and array_item are not used for labelled elements.
   module I18n
     extend ActiveSupport::Concern
 

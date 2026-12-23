@@ -346,6 +346,39 @@ RSpec.describe StructuredParams::I18n do
       )
     end
 
+    it 'labels an array inside an object' do
+      klass = order_class
+      checkout = Class.new(StructuredParams::Params) do
+        def self.name = 'CheckoutParameter'
+
+        attribute :order, :object, value_class: klass
+      end.new(order: { items: [{ code: 'A', quantity: 0 }] }).tap(&:valid?)
+
+      expect(checkout.errors.full_messages).to eq(['Order Items A Quantity must be greater than 0'])
+    end
+
+    it 'labels the validated element when the reader is overridden' do
+      order_class.define_method(:items) { super().reverse }
+      expect(order.errors.full_messages).to eq(['Items ABC-123 Quantity must be greater than 0'])
+    end
+
+    it 'accepts a non-string label' do
+      item_class.define_method(:item_label) { quantity }
+      expect(order.errors.full_messages).to eq(['Items 0 Quantity must be greater than 0'])
+    end
+
+    it 'ignores a base of another class' do
+      other = parent_class('OtherParameter', :items, item_class).new(items: [{ code: 'Z' }])
+      expect(order_class.human_attribute_name(:'items.0.quantity', base: other)).to eq('Items 0 Quantity')
+    end
+
+    it 'does not serialize elements without item_label' do
+      item_class.remove_method(:item_label)
+      order # validate first, since validation itself may call attributes
+      item_class.define_method(:attributes) { |**| raise 'serialized' }
+      expect(order.errors.full_messages).to eq(['Items 1 Quantity must be greater than 0'])
+    end
+
     it 'can be a plain attribute' do
       klass = Class.new(StructuredParams::Params) do
         def self.name = 'RowParameter'
@@ -358,6 +391,23 @@ RSpec.describe StructuredParams::I18n do
 
       expect(table.rows.first.item_label).to eq('R1')
       expect(table.errors.full_messages).to eq(["Rows R1 Size can't be blank"])
+    end
+
+    context 'with array_index_base: 1' do
+      include_context 'with ja locale'
+
+      let(:ja_overrides) do
+        { activemodel: { errors: { nested_attribute: {
+          array_labeled: '%<parent>s %<index>s「%<label>s」%<child>s'
+        } } } }
+      end
+
+      before { StructuredParams.configure { |c| c.array_index_base = 1 } }
+
+      it 'shifts only the displayed index' do
+        expect(order_class.human_attribute_name(:'items.1.quantity', base: order, locale: :ja))
+          .to eq('Items 2「ABC-123」Quantity')
+      end
     end
 
     context 'with ja formats' do

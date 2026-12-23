@@ -45,7 +45,8 @@ module StructuredParams
   #   # => "Hobbies Tennis Level is not included in the list"
   #
   # The formats are array_labeled (parent, label, child) and array_item_labeled
-  # (parent, label); +index+ is available in both.
+  # (parent, label); +index+ is available in both. Without these keys the parts are
+  # joined with spaces; array and array_item are not used for labelled elements.
   module I18n
     extend ActiveSupport::Concern
 
@@ -121,7 +122,8 @@ module StructuredParams
         return unless base.is_a?(self)
 
         item = item_path.reduce(base) { |node, part| nested_value(node, part) }
-        item.item_label.to_s.presence if item.respond_to?(:item_label)
+        # Not respond_to?: ActiveModel's serializes the whole item when the method is missing
+        item.item_label.to_s.presence if item.class.method_defined?(:item_label)
       end
 
       # Element of an array, or the cast value of a structured attribute
