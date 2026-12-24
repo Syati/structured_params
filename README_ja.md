@@ -123,7 +123,7 @@ bundle exec rake structured_params:openapi:drift_check
 
 ## ドキュメント
 
-ドキュメントサイト（英語）: **https://structured-params.docs7.io**
+ドキュメントサイト: **https://structured-params.docs7.io/ja**（一部のページは英語のみ）
 
 GitHub でも読めます。
 
