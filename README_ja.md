@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
+    <img src=".github/assets/logo-light.png" alt="structured_params" width="320">
+  </picture>
+</p>
+
 # StructuredParams
 
 [English](README.md) | 日本語
