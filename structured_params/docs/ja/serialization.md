@@ -1,0 +1,117 @@
+---
+title: シリアライゼーション
+description: パラメータを Hash や JSON に変換する
+---
+
+StructuredParams には、パラメータオブジェクトを Hash や JSON に変換する方法がいくつかあります。ネストしたオブジェクトも再帰的に変換されます。
+
+## attributes メソッド
+
+`attributes` は、すべての属性をネストした Hash で返します。
+
+```ruby
+user_params = UserParams.new({
+  name: "John Doe",
+  address: { street: "123 Main St", city: "New York" },
+  hobbies: [
+    { name: "Photography", level: "beginner" },
+    { name: "Cooking",     level: "intermediate" }
+  ]
+})
+
+user_params.attributes
+# => {
+#   "name"    => "John Doe",
+#   "address" => { "street" => "123 Main St", "city" => "New York" },
+#   "hobbies" => [
+#     { "name" => "Photography", "level" => "beginner" },
+#     { "name" => "Cooking",     "level" => "intermediate" }
+#   ]
+# }
+```
+
+## シンボルキーと文字列キー
+
+`attributes` は、デフォルトで文字列キーを返します。シンボルキーにするには `symbolize: true` を渡します。
+
+```ruby
+user_params.attributes                    # => 文字列キー（デフォルト）
+user_params.attributes(symbolize: true)   # => シンボルキー
+```
+
+## 空の値を取り除く
+
+`compact_mode` を渡すと、空の値を取り除きます。ネストしたオブジェクトや、オブジェクトの配列の中も対象です。プリミティブ配列（`value_type:`）の要素はそのまま残るので、`[nil, "", "ruby"]` は変わりません。
+
+| `compact_mode` | 取り除く値 |
+|---|---|
+| `:none`（デフォルト） | なし |
+| `:nil_only` | `nil` |
+| `:all_blank` | `blank?` が真になるすべての値: `nil`、`""`、`[]`、`{}`、さらに `false` |
+
+```ruby
+params = UserParams.new(name: "", active: false, age: nil)
+
+params.attributes                             # => { "name" => "", "active" => false, "age" => nil }
+params.attributes(compact_mode: :nil_only)    # => { "name" => "", "active" => false }
+params.attributes(compact_mode: :all_blank)   # => {}
+```
+
+> **Note:** `:all_blank` は `false` も取り除きます。boolean の属性があるクラスでは `:nil_only` を使ってください。
+
+## JSON への変換
+
+StructuredParams は、Rails の JSON シリアライゼーションに対応しています。
+
+```ruby
+user_params.to_json   # => JSON 文字列
+user_params.as_json   # => JSON に変換できる Hash
+user_params.as_json(only: [:name])   # => { "name" => "John Doe" }
+```
+
+## ActiveRecord との連携
+
+`attributes` は、ActiveRecord のモデルにそのまま渡せます。
+
+```ruby
+class UsersController < ApplicationController
+  def create
+    user_params = UserParams.new(params)
+    
+    if user_params.valid?
+      user = User.create!(user_params.attributes)
+      render json: user
+    else
+      render json: { errors: user_params.errors }, status: :unprocessable_entity
+    end
+  end
+end
+```
+
+特定の属性を除くには `except` を使います。
+
+```ruby
+user = User.create!(user_params.attributes.except('internal_field'))
+```
+
+### PATCH での部分更新
+
+`attributes` には宣言したすべての属性が含まれ、送られなかった属性は `nil` になります。そのまま `update` に渡すと、既存の値が `nil` で上書きされます。送られたキーだけを残してください。
+
+```ruby
+def update
+  user = User.find(params[:id])
+  user_params = UserParams.new(params)
+
+  if user_params.valid?
+    user.update!(user_params.attributes.slice(*params.keys))
+    render json: user
+  else
+    render json: { errors: user_params.errors }, status: :unprocessable_entity
+  end
+end
+```
+
+`valid?` は送られなかった属性も検証します。そのため `validates :name, presence: true` があると、`age` だけを変えるリクエストは拒否されます。このようなバリデーションがあるクラスでは、それを含まない更新用のクラスを別に定義してください。
+
+`null` で送られたキーは残るので、クライアントは値を消すこともできます。`slice` が見るのはトップレベルだけです。送られたネストオブジェクトの中で欠けている属性は、`nil` のままです。

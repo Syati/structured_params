@@ -66,7 +66,7 @@ end
 
 > **注意:** `array_index_base` は `human_attribute_name` に効き、その結果 `full_messages` も変わります。
 > エラーのキーをそのまま返す API（一般的な使い方）では、表示は変わりません。
-> [`item_label`](https://structured-params.docs7.io/form-objects#labelling-array-elements)（英語）を定義した要素では、番号の代わりにラベルが表示されます。
+> [`item_label`](https://structured-params.docs7.io/ja/form-objects#配列の要素にラベルを付ける)を定義した要素では、番号の代わりにラベルが表示されます。
 
 ## 型を別の名前で登録する
 

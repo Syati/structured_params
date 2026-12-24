@@ -84,7 +84,7 @@ bundle exec rubocop structured_params/lib/structured_params/params.rb
 
 利用者向け概要は `README.md`、詳細仕様は `structured_params/docs/*.md`、日本語 README が必要なら `README_ja.md` も更新します。
 
-`structured_params/docs/` のページを変えたら、同じ名前の日本語版が `structured_params/docs/ja/` にあれば、あわせて更新します。ドキュメントサイトの目次は `structured_params/docs/docs.json` にあります。
+`structured_params/docs/` のページを変えたら、`structured_params/docs/ja/` にある同じ名前の日本語版も更新します。ドキュメントサイトの目次は `structured_params/docs/docs.json` にあります。
 
 ## リリース
 

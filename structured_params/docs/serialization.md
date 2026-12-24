@@ -5,15 +5,6 @@ description: Convert parameters to a Hash or JSON
 
 StructuredParams provides multiple ways to serialize parameter objects to Hash or JSON. Nested objects are serialized recursively.
 
-## Table of Contents
-
-- [attributes Method](#attributes-method)
-- [Symbol vs String Keys](#symbol-vs-string-keys)
-- [Removing Empty Values](#removing-empty-values)
-- [JSON Serialization](#json-serialization)
-- [Integration with ActiveRecord](#integration-with-activerecord)
-  - [Partial Updates (PATCH)](#partial-updates-patch)
-
 ## attributes Method
 
 `attributes` returns all attributes as a nested Hash.
@@ -88,20 +79,19 @@ class UsersController < ApplicationController
     user_params = UserParams.new(params)
     
     if user_params.valid?
-      # Pass all attributes at once
       user = User.create!(user_params.attributes)
-      
-      # Or exclude specific attributes
-      user = User.new
-      user.assign_attributes(user_params.attributes.except('internal_field'))
-      user.save!
-      
       render json: user
     else
       render json: { errors: user_params.errors }, status: :unprocessable_entity
     end
   end
 end
+```
+
+To leave out specific attributes, use `except`:
+
+```ruby
+user = User.create!(user_params.attributes.except('internal_field'))
 ```
 
 ### Partial Updates (PATCH)
@@ -121,5 +111,7 @@ def update
   end
 end
 ```
+
+`valid?` also checks the attributes that were not sent, so `validates :name, presence: true` rejects a request that only changes `age`. If the class has such validations, define a separate class for updates without them.
 
 A key sent as `null` is kept, so clients can still clear a value. `slice` only looks at the top level: attributes missing from a nested object that was sent are still `nil`.

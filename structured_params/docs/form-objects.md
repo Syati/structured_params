@@ -7,31 +7,6 @@ description: Use parameter classes as form objects in Rails views
 
 Classes whose names end with `Form` automatically require and permit the nested root key when initialized with `ActionController::Parameters`.
 
-## Table of Contents
-
-- [Defining a Form Object](#defining-a-form-object)
-- [Using in Controllers](#using-in-controllers)
-- [Using in Views](#using-in-views)
-- [Benefits of Form Objects](#benefits-of-form-objects)
-  - [Separation from Models](#separation-from-models)
-  - [Combining Multiple Models](#combining-multiple-models)
-  - [Nested Forms](#nested-forms)
-- [Class Name Conventions](#class-name-conventions)
-  - [Nested Modules](#nested-modules)
-- [i18n Support](#i18n-support)
-  - [Setting Up Translation Files](#setting-up-translation-files)
-  - [Customizing Nested Attribute Labels](#customizing-nested-attribute-labels)
-  - [Labelling Array Elements](#labelling-array-elements)
-- [API Integration](#api-integration)
-- [Strong Parameters Integration](#strong-parameters-integration)
-- [Testing](#testing)
-- [Best Practices](#best-practices)
-  - [ActionController::Parameters Support](#actioncontrollerparameters-support)
-  - [Implementing a save Method](#implementing-a-save-method)
-  - [Using Transactions](#using-transactions)
-  - [Conditional Validations](#conditional-validations)
-- [Related Documentation](#related-documentation)
-
 ## Defining a Form Object
 
 ```ruby
@@ -44,19 +19,9 @@ class UserRegistrationForm < StructuredParams::Params
 
   validates :name, presence: true, length: { minimum: 2 }
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :password, presence: true, length: { minimum: 8 }
+  validates :password, presence: true, length: { minimum: 8 }, confirmation: true
   validates :password_confirmation, presence: true
   validates :terms_accepted, acceptance: true
-  
-  validate :passwords_match
-
-  private
-
-  def passwords_match
-    return if password == password_confirmation
-    
-    errors.add(:password_confirmation, "doesn't match password")
-  end
 end
 ```
 
@@ -149,8 +114,8 @@ class UserRegistrationForm < StructuredParams::Params
   attribute :password, :string
   attribute :password_confirmation, :string
   
+  validates :password, confirmation: true
   validates :password_confirmation, presence: true
-  validate :passwords_match
 end
 ```
 
@@ -159,6 +124,14 @@ end
 Easily create forms that handle multiple models together.
 
 ```ruby
+class ProfileAttributes < StructuredParams::Params
+  attribute :bio, :string
+  attribute :website, :string
+  attribute :location, :string
+  
+  validates :website, format: { with: URI::DEFAULT_PARSER.make_regexp }, allow_blank: true
+end
+
 class UserProfileForm < StructuredParams::Params
   attribute :user_name, :string
   attribute :user_email, :string
@@ -178,14 +151,6 @@ class UserProfileForm < StructuredParams::Params
     true
   end
 end
-
-class ProfileAttributes < StructuredParams::Params
-  attribute :bio, :string
-  attribute :website, :string
-  attribute :location, :string
-  
-  validates :website, format: { with: URI::DEFAULT_PARSER.make_regexp }, allow_blank: true
-end
 ```
 
 ### Nested Forms
@@ -193,6 +158,15 @@ end
 Define forms with nested attributes concisely.
 
 ```ruby
+class AddressForm < StructuredParams::Params
+  attribute :street, :string
+  attribute :city, :string
+  attribute :postal_code, :string
+  attribute :country, :string
+  
+  validates :street, :city, :postal_code, :country, presence: true
+end
+
 class OrderForm < StructuredParams::Params
   attribute :product_name, :string
   attribute :quantity, :integer
@@ -201,15 +175,6 @@ class OrderForm < StructuredParams::Params
   
   validates :product_name, presence: true
   validates :quantity, numericality: { greater_than: 0 }
-end
-
-class AddressForm < StructuredParams::Params
-  attribute :street, :string
-  attribute :city, :string
-  attribute :postal_code, :string
-  attribute :country, :string
-  
-  validates :street, :city, :postal_code, :country, presence: true
 end
 ```
 
@@ -449,16 +414,6 @@ RSpec.describe UserRegistrationForm do
       expect(form.errors[:password]).to be_present
     end
   end
-  
-  describe '#save' do
-    it 'creates a user when valid' do
-      form = UserRegistrationForm.new(valid_attributes)
-      
-      expect {
-        form.save
-      }.to change(User, :count).by(1)
-    end
-  end
 end
 ```
 
@@ -501,7 +456,7 @@ end
 
 # Controller
 def create
-  @form = UserRegistrationForm.new(user_params)
+  @form = UserRegistrationForm.new(params)
   
   if @form.save
     redirect_to root_path, notice: 'Successfully registered!'

@@ -7,14 +7,6 @@ Define a parameter class by inheriting from `StructuredParams::Params`. Declare 
 
 The controller examples on this page are for JSON APIs, where parameters are sent at the top level (`{ "name": "Alice" }`). For HTML forms, where they are nested under a key such as `user`, see [Using as Form Objects](https://structured-params.docs7.io/form-objects). Defining attributes works the same way in both.
 
-## Table of Contents
-
-- [Basic Parameter Class](#basic-parameter-class)
-- [Nested Objects](#nested-objects)
-- [Arrays](#arrays)
-  - [Array of Primitive Types](#array-of-primitive-types)
-  - [Array of Nested Objects](#array-of-nested-objects)
-
 ## Basic Parameter Class
 
 ```ruby

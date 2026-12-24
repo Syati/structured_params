@@ -4,6 +4,8 @@ English | [日本語](README_ja.md)
 
 **Typed parameter objects and form objects for Rails.**
 
+📖 **Documentation: https://structured-params.docs7.io**
+
 Supports Ruby `>= 3.2` and Rails / ActiveModel `>= 7.2, < 9.0`.
 
 StructuredParams solves these challenges:
@@ -120,19 +122,6 @@ gem 'structured_params-openapi'
 ```sh
 bundle exec rake structured_params:openapi:drift_check
 ```
-
-## Documentation
-
-Read the documentation at **https://structured-params.docs7.io**, or on GitHub:
-
-- **[Installation and Setup](structured_params/docs/installation.md)** - Getting started with StructuredParams
-- **[Basic Usage](structured_params/docs/basic-usage.md)** - Parameter classes, nested objects, and arrays
-- **[Validation](structured_params/docs/validation.md)** - Using ActiveModel validations with nested structures
-- **[OpenAPI Drift Check](structured_params-openapi/docs/drift-check.md)** - Detect differences between request schemas and Params classes (`structured_params-openapi` gem)
-- **[Strong Parameters](structured_params/docs/strong-parameters.md)** - Automatic permit list generation
-- **[Error Handling](structured_params/docs/error-handling.md)** - Flat and structured error formats
-- **[Serialization](structured_params/docs/serialization.md)** - Converting parameters to hashes and JSON
-- **[Form Objects](structured_params/docs/form-objects.md)** - Form object pattern with Rails views
 
 ## Contributing
 

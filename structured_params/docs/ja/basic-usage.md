@@ -5,7 +5,7 @@ description: パラメータクラス、ネストオブジェクト、配列を�
 
 パラメータクラスは、`StructuredParams::Params` を継承して定義します。`attribute` で型付きの属性を宣言し、標準の ActiveModel バリデーションを使います。
 
-このページのコントローラーの例は、パラメータがトップレベルで送られる JSON API（`{ "name": "Alice" }`）を想定しています。`user` などのキーの下にネストされる HTML フォームについては、[フォームオブジェクト](https://structured-params.docs7.io/form-objects)（英語）を参照してください。属性の定義方法はどちらも同じです。
+このページのコントローラーの例は、パラメータがトップレベルで送られる JSON API（`{ "name": "Alice" }`）を想定しています。`user` などのキーの下にネストされる HTML フォームについては、[フォームオブジェクト](https://structured-params.docs7.io/ja/form-objects)を参照してください。属性の定義方法はどちらも同じです。
 
 ## 基本のパラメータクラス
 
