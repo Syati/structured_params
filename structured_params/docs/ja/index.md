@@ -42,13 +42,10 @@ end
 - [インストールとセットアップ](/ja/installation): Rails アプリケーションへの導入
 - [基本的な使い方](/ja/basic-usage): パラメータクラス、ネストオブジェクト、配列
 - [バリデーション](/ja/validation): ネスト構造での ActiveModel バリデーション
-
-次のページは英語です。
-
-- [Strong Parameters](/strong-parameters): permit リストの自動生成
-- [フォームオブジェクト](/form-objects): Rails ビューでの使い方
-- [エラーハンドリング](/error-handling): フラット形式と構造化形式のエラー
-- [シリアライゼーション](/serialization): Hash と JSON への変換
+- [Strong Parameters](/ja/strong-parameters): permit リストの自動生成
+- [フォームオブジェクト](/ja/form-objects): Rails ビューでの使い方
+- [エラーハンドリング](/ja/error-handling): フラット形式と構造化形式のエラー
+- [シリアライゼーション](/ja/serialization): Hash と JSON への変換
 
 ## OpenAPI
 

@@ -45,7 +45,11 @@
           {
             "group": "ガイド",
             "pages": [
-              "ja/validation"
+              "ja/validation",
+              "ja/strong-parameters",
+              "ja/form-objects",
+              "ja/error-handling",
+              "ja/serialization"
             ]
           }
         ]
