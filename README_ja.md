@@ -4,6 +4,8 @@
 
 **Rails の型付きパラメータオブジェクトとフォームオブジェクトを提供する gem。**
 
+📖 **ドキュメント: https://structured-params.docs7.io/ja**
+
 対応範囲は Ruby `3.2+`、Rails / ActiveModel `7.2` 以上 `9.0` 未満です。
 
 StructuredParams は、以下の課題を解決します：
@@ -120,21 +122,6 @@ gem 'structured_params-openapi'
 ```sh
 bundle exec rake structured_params:openapi:drift_check
 ```
-
-## ドキュメント
-
-ドキュメントサイト: **https://structured-params.docs7.io/ja**
-
-GitHub でも読めます。
-
-- **[インストールとセットアップ](structured_params/docs/ja/installation.md)** - StructuredParams の始め方
-- **[基本的な使い方](structured_params/docs/ja/basic-usage.md)** - パラメータクラス、ネストオブジェクト、配列
-- **[バリデーション](structured_params/docs/ja/validation.md)** - ネスト構造での ActiveModel バリデーション
-- **[OpenAPI Drift Check](structured_params-openapi/docs/drift-check_ja.md)** - OpenAPI schema と Params class の乖離検出(`structured_params-openapi` gem)
-- **[Strong Parameters](structured_params/docs/ja/strong-parameters.md)** - permit リストの自動生成
-- **[エラーハンドリング](structured_params/docs/ja/error-handling.md)** - フラット形式と構造化形式のエラー
-- **[シリアライゼーション](structured_params/docs/ja/serialization.md)** - パラメータのハッシュと JSON 変換
-- **[フォームオブジェクト](structured_params/docs/ja/form-objects.md)** - Rails ビューとのフォームオブジェクトパターン
 
 ## コントリビューション
 
