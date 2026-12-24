@@ -79,8 +79,9 @@ module StructuredParams
       def model_name
         @model_name ||= begin
           namespace = module_parents.detect { |n| n.respond_to?(:use_relative_model_naming?) }
-          # Remove suffix from the full class name (preserving namespace)
-          name_without_suffix = name.sub(/(Parameters?|Form)$/, '')
+          # Remove suffix from the full class name (preserving namespace), unless nothing else is
+          # left (Admin::Form). For an anonymous class, ActiveModel::Name raises a clear error.
+          name_without_suffix = name&.sub(/(?<=[^:])(Parameters?|Form)\z/, '')
           ActiveModel::Name.new(self, namespace, name_without_suffix)
         end
       end

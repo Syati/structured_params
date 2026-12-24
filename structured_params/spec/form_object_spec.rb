@@ -240,6 +240,27 @@ RSpec.describe 'StructuredParams::Params as Form Object' do
     end
   end
 
+  describe 'class name that is only a suffix' do
+    it 'keeps the name within a module' do
+      stub_const('Admin::Form', Class.new(StructuredParams::Params))
+      expect(Admin::Form.model_name.name).to eq('Admin::Form')
+      expect(Admin::Form.model_name.param_key).to eq('admin_form')
+      expect(Admin::Form.model_name.i18n_key).to eq(:'admin/form')
+    end
+
+    it 'keeps the name at the top level' do
+      stub_const('Parameters', Class.new(StructuredParams::Params))
+      expect(Parameters.model_name.param_key).to eq('parameters')
+    end
+  end
+
+  describe 'anonymous class' do
+    it 'raises the same error as ActiveModel' do
+      expect { Class.new(StructuredParams::Params).model_name }
+        .to raise_error(ArgumentError, /Class name cannot be blank/)
+    end
+  end
+
   describe 'nested class within module' do
     it 'keeps namespace and generates model naming keys' do
       expect(Admin::UserForm.model_name.name).to eq('Admin::User')
