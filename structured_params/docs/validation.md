@@ -5,14 +5,6 @@ description: Use ActiveModel validations with nested structures
 
 Since StructuredParams inherits from ActiveModel, you can use all standard ActiveModel validations. Validation cascades automatically to nested objects and arrays.
 
-## Table of Contents
-
-- [Basic Validations](#basic-validations)
-- [Validate Raw Input (`validates_raw`)](#validate-raw-input-validates_raw)
-  - [Combining `validates_raw` and `validates`](#combining-validates_raw-and-validates)
-- [Nested Validation](#nested-validation)
-  - [Values of the Wrong Type](#values-of-the-wrong-type)
-
 ## Basic Validations
 
 ```ruby

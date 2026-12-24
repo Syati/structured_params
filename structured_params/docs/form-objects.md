@@ -7,31 +7,6 @@ description: Use parameter classes as form objects in Rails views
 
 Classes whose names end with `Form` automatically require and permit the nested root key when initialized with `ActionController::Parameters`.
 
-## Table of Contents
-
-- [Defining a Form Object](#defining-a-form-object)
-- [Using in Controllers](#using-in-controllers)
-- [Using in Views](#using-in-views)
-- [Benefits of Form Objects](#benefits-of-form-objects)
-  - [Separation from Models](#separation-from-models)
-  - [Combining Multiple Models](#combining-multiple-models)
-  - [Nested Forms](#nested-forms)
-- [Class Name Conventions](#class-name-conventions)
-  - [Nested Modules](#nested-modules)
-- [i18n Support](#i18n-support)
-  - [Setting Up Translation Files](#setting-up-translation-files)
-  - [Customizing Nested Attribute Labels](#customizing-nested-attribute-labels)
-  - [Labelling Array Elements](#labelling-array-elements)
-- [API Integration](#api-integration)
-- [Strong Parameters Integration](#strong-parameters-integration)
-- [Testing](#testing)
-- [Best Practices](#best-practices)
-  - [ActionController::Parameters Support](#actioncontrollerparameters-support)
-  - [Implementing a save Method](#implementing-a-save-method)
-  - [Using Transactions](#using-transactions)
-  - [Conditional Validations](#conditional-validations)
-- [Related Documentation](#related-documentation)
-
 ## Defining a Form Object
 
 ```ruby

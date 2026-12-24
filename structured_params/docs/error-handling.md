@@ -5,15 +5,6 @@ description: Return flat or structured errors
 
 StructuredParams provides enhanced error handling for nested structures via a custom `Errors` class that supports both flat and structured error formats.
 
-## Table of Contents
-
-- [Basic Error Access](#basic-error-access)
-- [Structured Error Format](#structured-error-format)
-- [Custom Error Key Formatting](#custom-error-key-formatting)
-- [API Response Examples](#api-response-examples)
-  - [Structured Error Response](#structured-error-response)
-  - [JSON:API Pointer Format](#jsonapi-pointer-format)
-
 ## Basic Error Access
 
 ```ruby

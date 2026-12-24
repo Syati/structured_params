@@ -5,13 +5,6 @@ description: Add StructuredParams to a Rails application
 
 Steps to add StructuredParams to a Rails application.
 
-## Table of Contents
-
-- [Installation](#installation)
-- [Setup](#setup)
-- [Configuration](#configuration)
-- [Custom Type Registration](#custom-type-registration)
-
 ## Installation
 
 Add the gem to your Gemfile:

@@ -5,21 +5,6 @@ description: Generate permit lists automatically
 
 StructuredParams provides three ways to integrate with Strong Parameters depending on your use case.
 
-## Table of Contents
-
-- [API Requests](#api-requests)
-- [Form Objects](#form-objects)
-- [Manual Control](#manual-control)
-- [Automatic Permit List Generation](#automatic-permit-list-generation)
-- [Controller Patterns](#controller-patterns)
-  - [API Controller](#api-controller)
-  - [Form Object Controller](#form-object-controller)
-- [How `permit` Determines the Parameter Key](#how-permit-determines-the-parameter-key)
-- [Choosing the Right Approach](#choosing-the-right-approach)
-  - [`UserParams.new(params)` — Recommended for APIs](#userparamsnewparams--recommended-for-apis)
-  - [`UserRegistrationForm.new(params)` — Recommended for Form Objects](#userregistrationformnewparams--recommended-for-form-objects)
-  - [`permit_attribute_names` — Manual Control](#permit_attribute_names--manual-control)
-
 ## API Requests
 
 For API endpoints, pass `params` directly. Only defined attributes are extracted automatically.

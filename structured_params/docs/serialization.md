@@ -5,15 +5,6 @@ description: Convert parameters to a Hash or JSON
 
 StructuredParams provides multiple ways to serialize parameter objects to Hash or JSON. Nested objects are serialized recursively.
 
-## Table of Contents
-
-- [attributes Method](#attributes-method)
-- [Symbol vs String Keys](#symbol-vs-string-keys)
-- [Removing Empty Values](#removing-empty-values)
-- [JSON Serialization](#json-serialization)
-- [Integration with ActiveRecord](#integration-with-activerecord)
-  - [Partial Updates (PATCH)](#partial-updates-patch)
-
 ## attributes Method
 
 `attributes` returns all attributes as a nested Hash.
