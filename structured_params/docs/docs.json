@@ -6,20 +6,58 @@
     "primary": "#CC342D"
   },
   "navigation": {
-    "groups": [
+    "languages": [
       {
-        "group": "Getting Started",
-        "pages": ["index", "installation", "basic-usage"]
+        "language": "en",
+        "default": true,
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "index",
+              "installation",
+              "basic-usage"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "validation",
+              "strong-parameters",
+              "form-objects",
+              "error-handling",
+              "serialization"
+            ]
+          }
+        ]
       },
       {
-        "group": "Guides",
-        "pages": ["validation", "strong-parameters", "form-objects", "error-handling", "serialization"]
+        "language": "ja",
+        "groups": [
+          {
+            "group": "はじめに",
+            "pages": [
+              "ja/index",
+              "ja/installation",
+              "ja/basic-usage"
+            ]
+          },
+          {
+            "group": "ガイド",
+            "pages": [
+              "ja/validation"
+            ]
+          }
+        ]
       }
     ]
   },
   "navbar": {
     "links": [
-      { "label": "GitHub", "href": "https://github.com/Syati/structured_params" }
+      {
+        "label": "GitHub",
+        "href": "https://github.com/Syati/structured_params"
+      }
     ]
   }
 }
