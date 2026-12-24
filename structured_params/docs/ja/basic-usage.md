@@ -30,24 +30,7 @@ def create
 end
 ```
 
-## デフォルト値
-
-送られなかった属性の値は `default:` で指定します。呼び出しのたびに値を作る場合は lambda を渡します。
-
-```ruby
-class SearchParams < StructuredParams::Params
-  attribute :sort,     :string,  default: "name"
-  attribute :per_page, :integer, default: 20
-  attribute :tags,     :array,   value_type: :string, default: -> { [] }
-end
-
-SearchParams.new({}).attributes
-# => { "sort" => "name", "per_page" => 20, "tags" => [] }
-
-SearchParams.new(per_page: nil).per_page   # => nil
-```
-
-キーが `null` で送られた場合、デフォルト値は使われません。PATCH ではデフォルト値が既存の値を上書きすることがあります。[PATCH での部分更新](https://structured-params.docs7.io/ja/serialization#patch-での部分更新)を参照してください。
+`attribute` は [ActiveModel::Attributes](https://api.rubyonrails.org/classes/ActiveModel/Attributes/ClassMethods.html) のものなので、`default:` などのオプションも Rails と同じように使えます。
 
 ## ネストオブジェクト
 
