@@ -88,6 +88,9 @@ module StructuredParams
     # Includes the inputs that confirmation and acceptance validators read
     # (e.g. :password_confirmation) even when they are not declared as attributes,
     # because those validators pass when the value is missing.
+    #
+    # Raises ArgumentError when a value_class contains itself, directly or through other
+    # classes: Strong Parameters needs a finite list.
     # : () -> Array[untyped]
     def self.permit_attribute_names: () -> Array[untyped]
 
@@ -112,6 +115,10 @@ module StructuredParams
     # Get structured attributes and their classes
     # : () -> Hash[Symbol, singleton(::StructuredParams::Params)]
     def self.structured_attributes: () -> Hash[Symbol, singleton(::StructuredParams::Params)]
+
+    # Tracks the classes whose permit list is being built in this fiber
+    # : [T] () { () -> T } -> T
+    private def self.reject_circular_value_class: [T] () { () -> T } -> T
 
     # Inputs read by confirmation and acceptance validators that are not declared as attributes
     # : () -> Array[Symbol]

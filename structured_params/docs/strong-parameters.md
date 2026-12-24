@@ -112,6 +112,8 @@ SignupForm.permit_attribute_names
 # => [:password, :password_confirmation, :terms]
 ```
 
+A class that contains itself, directly or through other classes, has no finite permit list. `permit_attribute_names`, `permit` and `new(params)` raise `ArgumentError` for it. `new` with a plain Hash works, but it does not filter: unknown keys raise `ActiveModel::UnknownAttributeError`.
+
 ## Controller Patterns
 
 ### API Controller
