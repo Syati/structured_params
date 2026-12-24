@@ -123,6 +123,8 @@ bundle exec rake structured_params:openapi:drift_check
 
 ## Documentation
 
+Read the documentation at **https://structured-params.docs7.io**, or on GitHub:
+
 - **[Installation and Setup](structured_params/docs/installation.md)** - Getting started with StructuredParams
 - **[Basic Usage](structured_params/docs/basic-usage.md)** - Parameter classes, nested objects, and arrays
 - **[Validation](structured_params/docs/validation.md)** - Using ActiveModel validations with nested structures

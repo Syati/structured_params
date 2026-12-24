@@ -123,6 +123,10 @@ bundle exec rake structured_params:openapi:drift_check
 
 ## ドキュメント
 
+ドキュメントサイト（英語）: **https://structured-params.docs7.io**
+
+GitHub でも読めます。
+
 - **[インストールとセットアップ](structured_params/docs/installation.md)** - StructuredParams の始め方
 - **[基本的な使い方](structured_params/docs/basic-usage.md)** - パラメータクラス、ネストオブジェクト、配列
 - **[バリデーション](structured_params/docs/validation.md)** - ネスト構造での ActiveModel バリデーション
