@@ -94,11 +94,11 @@ end
 
 ### JSON:API のポインター形式
 
-[JSON:API](https://jsonapi.org/) の仕様に沿ったエラーを生成します。フィールドのパスは、`source.pointer` に JSON Pointer で示します。
+[JSON:API](https://jsonapi.org/) 形式のエラーを生成します。フィールドのパスは、`source.pointer` に JSON Pointer で示します。JSON:API では値が `data.attributes` に入るので、その部分を `UserParams` に渡します。
 
 ```ruby
 def create
-  user_params = UserParams.new(params)
+  user_params = UserParams.new(params.require(:data).fetch(:attributes, {}))
   
   if user_params.valid?
     # ... 成功時の処理
@@ -116,3 +116,5 @@ def create
   end
 end
 ```
+
+> **Note:** JSON:API は、`source.pointer` がリクエストに存在する値を指すことを求めています。送られなかった属性については、この例は存在しない値を指すため、クライアントに無視されます。仕様に厳密に従う場合は、そのエラーの `source` を省いてください。

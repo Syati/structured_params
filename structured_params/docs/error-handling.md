@@ -94,11 +94,11 @@ end
 
 ### JSON:API Pointer Format
 
-Produces errors that conform to the [JSON:API](https://jsonapi.org/) specification, with field paths expressed as JSON Pointers in `source.pointer`.
+Produces [JSON:API](https://jsonapi.org/) style errors, with field paths expressed as JSON Pointers in `source.pointer`. JSON:API sends the values under `data.attributes`, so pass that part to `UserParams`.
 
 ```ruby
 def create
-  user_params = UserParams.new(params)
+  user_params = UserParams.new(params.require(:data).fetch(:attributes, {}))
   
   if user_params.valid?
     # ... success handling
@@ -116,3 +116,5 @@ def create
   end
 end
 ```
+
+> **Note:** JSON:API requires `source.pointer` to point to a value that exists in the request. For an attribute that was not sent, this example points to a missing value, which clients are expected to ignore. Leave out `source` for those errors if you need strict compliance.

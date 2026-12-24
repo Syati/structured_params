@@ -79,20 +79,19 @@ class UsersController < ApplicationController
     user_params = UserParams.new(params)
     
     if user_params.valid?
-      # すべての属性をまとめて渡す
       user = User.create!(user_params.attributes)
-      
-      # または特定の属性を除外する
-      user = User.new
-      user.assign_attributes(user_params.attributes.except('internal_field'))
-      user.save!
-      
       render json: user
     else
       render json: { errors: user_params.errors }, status: :unprocessable_entity
     end
   end
 end
+```
+
+特定の属性を除くには `except` を使います。
+
+```ruby
+user = User.create!(user_params.attributes.except('internal_field'))
 ```
 
 ### 部分更新（PATCH）
@@ -112,5 +111,7 @@ def update
   end
 end
 ```
+
+`valid?` は送られなかった属性も検証します。そのため `validates :name, presence: true` があると、`age` だけを変えるリクエストは拒否されます。このようなバリデーションがあるクラスでは、それを含まない更新用のクラスを別に定義してください。
 
 `null` で送られたキーは残るので、クライアントは値を消すこともできます。`slice` が見るのはトップレベルだけです。送られたネストオブジェクトの中で欠けている属性は、`nil` のままです。

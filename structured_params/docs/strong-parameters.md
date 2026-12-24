@@ -133,15 +133,19 @@ class Api::V1::UsersController < ApplicationController
     user = User.find(params[:id])
     user_params = UserParams.new(params)
     
+    if user_params.invalid?
+      render json: { errors: user_params.errors.to_hash }, status: :unprocessable_entity
     # Only update what was sent; attributes that were not sent are nil
-    if user_params.valid? && user.update(user_params.attributes.slice(*params.keys))
+    elsif user.update(user_params.attributes.slice(*params.keys))
       render json: user
     else
-      render json: { errors: user_params.errors.to_hash }, status: :unprocessable_entity
+      render json: { errors: user.errors.to_hash }, status: :unprocessable_entity
     end
   end
 end
 ```
+
+If the class has `presence` validations, see [Partial Updates (PATCH)](https://structured-params.docs7.io/serialization#partial-updates-patch).
 
 ### Form Object Controller
 
@@ -216,4 +220,5 @@ user_params = UserParams.new(UserParams.permit(params, require: false))
 ```ruby
 permitted = params.require(:user).permit(*UserParams.permit_attribute_names, :custom_field)
 user_params = UserParams.new(permitted)
+permitted[:custom_field]   # not in user_params, which only keeps declared attributes
 ```

@@ -133,15 +133,19 @@ class Api::V1::UsersController < ApplicationController
     user = User.find(params[:id])
     user_params = UserParams.new(params)
     
+    if user_params.invalid?
+      render json: { errors: user_params.errors.to_hash }, status: :unprocessable_entity
     # 送られた属性だけを更新する（送られなかった属性は nil になる）
-    if user_params.valid? && user.update(user_params.attributes.slice(*params.keys))
+    elsif user.update(user_params.attributes.slice(*params.keys))
       render json: user
     else
-      render json: { errors: user_params.errors.to_hash }, status: :unprocessable_entity
+      render json: { errors: user.errors.to_hash }, status: :unprocessable_entity
     end
   end
 end
 ```
+
+クラスに `presence` のバリデーションがある場合は、[部分更新（PATCH）](https://structured-params.docs7.io/ja/serialization#部分更新patch)を参照してください。
 
 ### フォームオブジェクトのコントローラー
 
@@ -216,4 +220,5 @@ user_params = UserParams.new(UserParams.permit(params, require: false))
 ```ruby
 permitted = params.require(:user).permit(*UserParams.permit_attribute_names, :custom_field)
 user_params = UserParams.new(permitted)
+permitted[:custom_field]   # user_params には入らない（宣言した属性だけが残る）
 ```
