@@ -113,7 +113,7 @@ User.create!(attributes.transform_keys("address" => "address_attributes", "hobbi
 
 ### Partial Updates (PATCH)
 
-`attributes` includes every declared attribute, and one that was not sent is `nil`, or its `default:` if it has one. Passing it to `update` therefore overwrites existing values. Keep only the keys that were sent:
+A PATCH request to a JSON API may send only the fields to change. `attributes` includes every declared attribute, and one that was not sent is `nil`, or its `default:` if it has one. Passing it to `update` therefore overwrites existing values. Keep only the keys that were sent:
 
 ```ruby
 def update
@@ -140,5 +140,3 @@ user.update!(user_params.attributes(compact_mode: :nil_only))
 ```
 
 Keys sent as `null` are then ignored. An attribute with a `default:` is kept even when it was not sent, and overwrites the existing value; add `.slice(*params.keys)` if the class has one. Do not use `:all_blank` for partial updates: it also discards changes to `false` or `""`.
-
-This section is about JSON APIs. An HTML form submits all of its fields, so a form object needs no filtering: `user.update!(@form.attributes)`.

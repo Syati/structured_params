@@ -113,7 +113,7 @@ User.create!(attributes.transform_keys("address" => "address_attributes", "hobbi
 
 ### PATCH での部分更新
 
-`attributes` には宣言したすべての属性が含まれ、送られなかった属性は `nil`（`default:` があればその値）になります。そのまま `update` に渡すと、既存の値が上書きされます。送られたキーだけを残してください。
+JSON API の PATCH では、変更する項目だけが送られることがあります。一方、`attributes` には宣言したすべての属性が含まれ、送られなかった属性は `nil`（`default:` があればその値）になります。そのまま `update` に渡すと、既存の値が上書きされます。送られたキーだけを残してください。
 
 ```ruby
 def update
@@ -140,5 +140,3 @@ user.update!(user_params.attributes(compact_mode: :nil_only))
 ```
 
 この場合、`null` で送られたキーは無視されます。`default:` のある属性は、送られなくても残って既存の値を上書きします。そのような属性があるクラスでは `.slice(*params.keys)` も付けてください。`:all_blank` は `false` や `""` への変更も捨てるので、部分更新には使わないでください。
-
-この節は JSON API 向けです。HTML フォームはすべての項目を送るので、フォームオブジェクトでは絞り込みは要りません。`user.update!(@form.attributes)` とします。
