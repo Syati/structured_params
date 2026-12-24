@@ -96,7 +96,7 @@ user = User.create!(user_params.attributes.except('internal_field'))
 
 ### Partial Updates (PATCH)
 
-`attributes` includes every declared attribute, and one that was not sent is `nil`. Passing it to `update` therefore overwrites existing values with `nil`. Keep only the keys that were sent:
+`attributes` includes every declared attribute, and one that was not sent is `nil`, or its `default:` if it has one. Passing it to `update` therefore overwrites existing values. Keep only the keys that were sent:
 
 ```ruby
 def update
@@ -115,3 +115,11 @@ end
 `valid?` also checks the attributes that were not sent, so `validates :name, presence: true` rejects a request that only changes `age`. If the class has such validations, define a separate class for updates without them.
 
 A key sent as `null` is kept, so clients can still clear a value. `slice` only looks at the top level: attributes missing from a nested object that was sent are still `nil`.
+
+If clients never need to clear a value with `null`, you can use `compact_mode: :nil_only` instead. It also drops `nil` inside nested objects:
+
+```ruby
+user.update!(user_params.attributes(compact_mode: :nil_only))
+```
+
+Keys sent as `null` are then ignored. An attribute with a `default:` is kept even when it was not sent, and overwrites the existing value; add `.slice(*params.keys)` if the class has one. Do not use `:all_blank` for partial updates: it also discards changes to `false` or `""`.

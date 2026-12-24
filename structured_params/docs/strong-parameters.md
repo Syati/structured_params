@@ -135,7 +135,7 @@ class Api::V1::UsersController < ApplicationController
     
     if user_params.invalid?
       render json: { errors: user_params.errors.to_hash }, status: :unprocessable_entity
-    # Only update what was sent; attributes that were not sent are nil
+    # Only update what was sent; attributes that were not sent are nil or their default
     elsif user.update(user_params.attributes.slice(*params.keys))
       render json: user
     else
