@@ -141,8 +141,4 @@ user.update!(user_params.attributes(compact_mode: :nil_only))
 
 この場合、`null` で送られたキーは無視されます。`default:` のある属性は、送られなくても残って既存の値を上書きします。そのような属性があるクラスでは `.slice(*params.keys)` も付けてください。`:all_blank` は `false` や `""` への変更も捨てるので、部分更新には使わないでください。
 
-フォームオブジェクトでは、値が `user` などのキーの下にネストされます。`slice(*params.keys)` は `{}` を返し、何も更新されません。ネストしたパラメータのキーを使ってください。
-
-```ruby
-user.update!(@form.attributes.slice(*params[:user].keys))
-```
+この節は JSON API 向けです。HTML フォームはすべての項目を送るので、フォームオブジェクトでは絞り込みは要りません。`user.update!(@form.attributes)` とします。
