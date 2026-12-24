@@ -281,6 +281,8 @@ ja:
 - `UserParameter.human_attribute_name(:'hobbies.0.name')      # => "趣味 0 番目の名前"`
 - `UserParameter.human_attribute_name(:'address.postal_code')  # => "住所の郵便番号"`
 
+クラスで `i18n_scope` を上書きすると、書式は先にそのスコープで探し、なければ `activemodel` で探します。使うのは `human_attribute_name` を呼んだクラス（または検証したクラス）のスコープで、ネストしたクラスのスコープは書式に影響しません。
+
 ### 配列の要素にラベルを付ける
 
 配列の要素は、デフォルトでは番号で示されます。要素のクラスに `item_label` を定義すると、商品コードなど、より見つけやすいものを代わりに表示できます。

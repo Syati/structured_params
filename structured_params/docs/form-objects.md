@@ -281,6 +281,8 @@ Examples:
 - `UserParameter.human_attribute_name(:'hobbies.0.name')      # => "趣味 0 番目の名前"`
 - `UserParameter.human_attribute_name(:'address.postal_code')  # => "住所の郵便番号"`
 
+If a class overrides `i18n_scope`, these formats are looked up in that scope first, then in `activemodel`. The scope is that of the class you validate or call `human_attribute_name` on; nested classes do not affect the format.
+
 ### Labelling Array Elements
 
 By default an array element is identified by its index. Define `item_label` on the element class to show something easier to find instead, such as a product code.

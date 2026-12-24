@@ -166,6 +166,42 @@ RSpec.describe StructuredParams::I18n do
       end
     end
 
+    describe 'when the class overrides i18n_scope' do
+      include_context 'with ja locale'
+
+      let(:param_class) do
+        Class.new(UserParameter) do
+          def self.name = 'ScopedUserParameter'
+          def self.i18n_scope = :structured_params
+        end
+      end
+
+      let(:ja_overrides) do
+        {
+          activemodel: {
+            errors: { nested_attribute: { array: 'AM %<parent>s %<index>s %<child>s',
+                                          object: 'AM %<parent>s %<child>s' } }
+          },
+          structured_params: {
+            attributes: { user: { hobbies: '趣味', address: '住所' } },
+            errors: { nested_attribute: { array: '%<parent>s %<index>s 番目の%<child>s' } }
+          }
+        }
+      end
+
+      it 'uses the format in that scope' do
+        expect(param_class.human_attribute_name(:'hobbies.0.name')).to eq('趣味 0 番目の名前')
+      end
+
+      it 'falls back to the activemodel format' do
+        expect(param_class.human_attribute_name(:'address.postal_code')).to eq('AM 住所 郵便番号')
+      end
+
+      it 'falls back to the default format when neither scope has the key' do
+        expect(param_class.human_attribute_name(:'hobbies.0')).to eq('趣味 0')
+      end
+    end
+
     describe 'using value_class i18n translations' do
       context 'when parent and value_class define the same attribute name differently' do
         include_context 'with ja locale'
