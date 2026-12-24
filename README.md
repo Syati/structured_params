@@ -17,14 +17,14 @@ Supports Ruby `>= 3.2` and Rails / ActiveModel `>= 7.2, < 9.0`.
 
 StructuredParams solves these challenges:
 
-- **API endpoints**: Type checking, validation, and automatic casting of request parameters
+- **API endpoints**: Typed attributes, validation, and automatic casting of request parameters
 - **Form objects**: Validation and conversion of complex form inputs to models
 
 Built on ActiveModel, making nested objects and arrays easy to handle.
 
 ## Key Features
 
-- ✅ **API Parameter Validation** - Type-safe request validation
+- ✅ **API Parameter Validation** - Typed attributes with validation
 - ✅ **Form Objects** - Encapsulate complex form logic
 - ✅ **Nested Structure Support** - Automatic casting for objects and arrays
 - ✅ **Strong Parameters Integration** - Auto-generate permit lists
@@ -74,6 +74,8 @@ def create
   end
 end
 ```
+
+Casting follows ActiveModel, so `"12x"` becomes `12` for an `:integer` attribute. To reject such input, use `validates_raw` as for `score` above.
 
 #### Primitive arrays
 

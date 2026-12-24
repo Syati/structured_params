@@ -138,7 +138,7 @@ class Api::V1::UsersController < ApplicationController
     if user_params.invalid?
       render json: { errors: user_params.errors.to_hash }, status: :unprocessable_entity
     # 送られた属性だけを更新する（送られなかった属性は nil か default の値になる）
-    elsif user.update(user_params.attributes.slice(*params.keys))
+    elsif user.update(user_params.attributes.slice(*UserParams.permit(params, require: false).keys))
       render json: user
     else
       render json: { errors: user.errors.to_hash }, status: :unprocessable_entity

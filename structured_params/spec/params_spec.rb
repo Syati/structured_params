@@ -230,6 +230,27 @@ RSpec.describe StructuredParams::Params do
         end
       end
 
+      # Strong Parameters drops these before casting, so there is nothing left to report
+      context 'when Strong Parameters drops them' do
+        let(:params) { ActionController::Parameters.new(address: 'x', hobbies: ['x', { name: 'a' }], tags: 'x') }
+
+        it 'does not add an invalid error' do
+          user_param.valid?
+          expect(user_param.errors.attribute_names.grep(/address|hobbies\.1|tags/)).to be_empty
+          expect(user_param.attributes).to include('address' => nil, 'tags' => nil)
+          expect(user_param.hobbies.map(&:name)).to eq(['a'])
+        end
+
+        it 'leaves them out of the permitted keys' do
+          expect(UserParameter.permit(params, require: false).keys).to eq(['hobbies'])
+        end
+
+        it 'keeps null for plain attributes only' do
+          params = ActionController::Parameters.new(name: nil, address: nil, tags: nil)
+          expect(UserParameter.permit(params, require: false).keys).to eq(['name'])
+        end
+      end
+
       it 'serializes them as nil' do
         attributes = UserParameter.new(address: 'x', hobbies: [nil]).attributes
         expect(attributes).to include('address' => nil, 'hobbies' => [nil])

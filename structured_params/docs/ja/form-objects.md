@@ -192,6 +192,14 @@ UserRegistrationForm.model_name.param_key  # => "user_registration"
 UserParameters.model_name.name             # => "User"
 ```
 
+`Params` は取り除きません。i18n のキーと、`new(params)` が `param_key` の下から属性を読むかどうかも、クラス名で決まります。
+
+| クラス | `param_key` と i18n のキー | `new(params)` が読む場所 |
+| --- | --- | --- |
+| `UserForm` | `user` | `params[:user]` |
+| `UserParameters`、`UserParameter` | `user` | `params` |
+| `UserParams` | `user_params` | `params` |
+
 ### モジュール内のクラス
 
 モジュールの中で定義した場合、名前空間は残ります。

@@ -121,7 +121,8 @@ def update
   user_params = UserParams.new(params)
 
   if user_params.valid?
-    user.update!(user_params.attributes.slice(*params.keys))
+    permitted_keys = UserParams.permit(params, require: false).keys
+    user.update!(user_params.attributes.slice(*permitted_keys))
     render json: user
   else
     render json: { errors: user_params.errors }, status: :unprocessable_entity
@@ -131,7 +132,9 @@ end
 
 `valid?` は送られなかった属性も検証します。そのため `validates :name, presence: true` があると、`age` だけを変えるリクエストは拒否されます。このようなバリデーションがあるクラスでは、それを含まない更新用のクラスを別に定義してください。
 
-`null` で送られたキーは残るので、クライアントは値を消すこともできます。`slice` が見るのはトップレベルだけです。送られたネストオブジェクトの中で欠けている属性は、`nil` のままです。
+`params.keys` ではなく、permit されたキーを使ってください。`address: "x"` のような型の違う値は、Strong Parameters がエラーなしで取り除きます。`params.keys` には `address` が残るので、既存の値が `nil` で上書きされます。型の違う配列の要素も取り除かれ、`hobbies: ["x"]` は `[]` になります。
+
+通常の属性は、`null` で送られてもキーが残るので、クライアントは値を消せます。ネストしたオブジェクトや配列を `null` で送った場合は、型の違う値と同じように取り除かれます。`slice` が見るのはトップレベルだけです。送られたネストオブジェクトの中で欠けている属性は、`nil` のままです。
 
 クライアントが `null` で値を消す必要がなければ、代わりに `compact_mode: :nil_only` も使えます。ネストオブジェクトの中の `nil` も取り除きます。
 
@@ -139,4 +142,4 @@ end
 user.update!(user_params.attributes(compact_mode: :nil_only))
 ```
 
-この場合、`null` で送られたキーは無視されます。`default:` のある属性は、送られなくても残って既存の値を上書きします。そのような属性があるクラスでは `.slice(*params.keys)` も付けてください。`:all_blank` は `false` や `""` への変更も捨てるので、部分更新には使わないでください。
+この場合、`null` で送られたキーは無視されます。`default:` のある属性は、送られなくても残って既存の値を上書きします。そのような属性があるクラスでは 上と同じ `slice` も付けてください。`:all_blank` は `false` や `""` への変更も捨てるので、部分更新には使わないでください。
