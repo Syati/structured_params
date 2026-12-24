@@ -1,4 +1,7 @@
-# Serialization
+---
+title: Serialization
+description: Convert parameters to a Hash or JSON
+---
 
 StructuredParams provides multiple ways to serialize parameter objects to Hash or JSON. Nested objects are serialized recursively.
 

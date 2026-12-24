@@ -1,0 +1,25 @@
+{
+  "$schema": "https://context7.com/schema/docs7.json",
+  "name": "StructuredParams",
+  "description": "Typed parameter objects and form objects for Rails.",
+  "colors": {
+    "primary": "#CC342D"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting Started",
+        "pages": ["index", "installation", "basic-usage"]
+      },
+      {
+        "group": "Guides",
+        "pages": ["validation", "strong-parameters", "form-objects", "error-handling", "serialization"]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      { "label": "GitHub", "href": "https://github.com/Syati/structured_params" }
+    ]
+  }
+}

@@ -1,4 +1,7 @@
-# Validation
+---
+title: Validation
+description: Use ActiveModel validations with nested structures
+---
 
 Since StructuredParams inherits from ActiveModel, you can use all standard ActiveModel validations. Validation cascades automatically to nested objects and arrays.
 

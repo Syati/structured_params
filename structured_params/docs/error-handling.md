@@ -1,4 +1,7 @@
-# Error Handling
+---
+title: Error Handling
+description: Return flat or structured errors
+---
 
 StructuredParams provides enhanced error handling for nested structures via a custom `Errors` class that supports both flat and structured error formats.
 
