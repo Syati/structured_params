@@ -22,6 +22,9 @@ module StructuredParams
   #           array_item: "%{parent} %{index} 番目"
   #           object: "%{parent}の%{child}"
   #
+  # If the class overrides +i18n_scope+, the keys are looked up in that scope first,
+  # then in +activemodel+.
+  #
   # Without these keys the defaults are (with array_index_base: 0):
   #   array  → "<parent> <index> <child>"   (e.g. "Hobbies 0 Name")
   #   array_item → "<parent> <index>"       (e.g. "Hobbies 0", an error on the element itself)
@@ -106,8 +109,8 @@ module StructuredParams
     # (nil if not in an array), and the +child+ attribute label (nil for the element
     # itself) into a single label string.
     #
-    # Uses the i18n keys under activemodel.errors.nested_attribute
-    # (see StructuredParams::I18n for the list).
+    # Uses the i18n keys under errors.nested_attribute in +i18n_scope+, then in
+    # activemodel (see StructuredParams::I18n for the list).
     #
     # The index value passed to the i18n template is adjusted by
     # +StructuredParams.configuration.array_index_base+:
