@@ -145,7 +145,7 @@ class Api::V1::UsersController < ApplicationController
 end
 ```
 
-クラスに `presence` のバリデーションがある場合は、[部分更新（PATCH）](https://structured-params.docs7.io/ja/serialization#部分更新patch)を参照してください。
+クラスに `presence` のバリデーションがある場合は、[PATCH での部分更新](https://structured-params.docs7.io/ja/serialization#patch-での部分更新)を参照してください。
 
 ### フォームオブジェクトのコントローラー
 

@@ -94,7 +94,7 @@ end
 user = User.create!(user_params.attributes.except('internal_field'))
 ```
 
-### 部分更新（PATCH）
+### PATCH での部分更新
 
 `attributes` には宣言したすべての属性が含まれ、送られなかった属性は `nil` になります。そのまま `update` に渡すと、既存の値が `nil` で上書きされます。送られたキーだけを残してください。
 
