@@ -17,6 +17,7 @@ OpenAPI のリクエスト schema と `StructuredParams::Params` クラスの差
   - [スカラー型](#スカラー型)
   - [attribute と必須 property](#attribute-と必須-property)
   - [property 名の対応](#property-名の対応)
+  - [制約](#制約)
 - [RSpec で使う](#rspec-で使う)
 - [特定の検出結果を無視する](#特定の検出結果を無視する)
 - [Rake タスクと Registry](#rake-タスクと-registry)
@@ -204,6 +205,42 @@ StructuredParams::OpenAPI::DriftCheck.call(
 )
 ```
 
+### 制約
+
+`enum` などの制約は、既定では比較しません。次の設定で有効にします。
+
+```ruby
+StructuredParams::OpenAPI.configure do |config|
+  config.check_constraints = true
+end
+```
+
+| schema | バリデーション |
+|--------|----------------|
+| `enum`、`const` | `inclusion` |
+| `minLength`、`maxLength` | `length` |
+| `minItems`、`maxItems` | 配列の属性の `length` |
+| `minimum`、`maximum`、`exclusiveMinimum`、`exclusiveMaximum` | `numericality`、`comparison`、範囲を渡した `inclusion` |
+| 配列の `items` の `enum` | 配列の属性の `inclusion`(要素ごとに検証されます) |
+
+| kind | 意味 |
+|------|------|
+| `missing_constraint` | schema にだけ制約がある |
+| `unexpected_constraint` | クラスにだけ制約があり、API の利用者には分からない |
+| `constraint_mismatch` | 両方にあるが、値が違う |
+
+- `validates_raw` も対象です。複数のバリデーションがある場合は、最も厳しい値で比べます。
+- `presence: true` は最小の長さ 1 とみなします。整数では `> 0` と `>= 1` を同じとみなします。
+- 次の場合は比較せず skip します。`if:`、`unless:`、`on:`、`except_on:` が付いている場合、
+  値を Proc やメソッドで決めている場合、空の値が制約に反するのに `allow_blank:` で通している
+  場合です。
+- 独自の `validate` メソッドや `acceptance` など、ほかの方法で検証している制約は読み取れない
+  ため、`missing_constraint` として報告されます。[`ignore_drift`](#特定の検出結果を無視する)で許容してください。
+- `pattern`、`format`、`multipleOf`、`uniqueItems` は比較せず、skip にも表示しません。
+  日付の属性の `comparison` も同じです。`oneOf`/`anyOf` の中の制約と、配列の `items` の `enum` 以外の
+  制約は skip します。
+- `STRUCTURED_PARAMS_STRICT=1` では、これらの skip でも失敗します。`ignore_drift` では無視できません。
+
 ## RSpec で使う
 
 結果をそのまま失敗メッセージに使うと、CI の失敗に検出した差分がすべて並びます。
@@ -234,7 +271,8 @@ end
   再利用するネストした object では、親クラスごとに 1 回ずつ適用されます。
 - `kind:` を省略すると、そのパスのすべてのエラー種別を無視します。指定できる種別は
   `missing_attribute`、`unexpected_attribute`、`missing_presence_validation`、
-  `type_mismatch`、`missing_schema`、`unresolved_reference` で、それ以外は
+  `type_mismatch`、`missing_schema`、`unresolved_reference`、`missing_constraint`、
+  `unexpected_constraint`、`constraint_mismatch` で、それ以外は
   `ArgumentError` になります。
 - `parameter_class:`(クラスまたはその名前)を渡すと、規則を 1 つのクラスに限定できます。
 - パスは attribute 名を `.` でつなぎ、配列の要素には `[]` を付けます

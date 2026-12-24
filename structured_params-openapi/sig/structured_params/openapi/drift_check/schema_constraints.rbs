@@ -1,0 +1,44 @@
+# Generated from lib/structured_params/openapi/drift_check/schema_constraints.rb with RBS::Inline
+
+module StructuredParams
+  module OpenAPI
+    class DriftCheck
+      # Reads the constraints of a resolved property schema (without +$ref+) into a Hash:
+      # +:enum+ is an Array of cast values, +:min_length+ / +:max_length+ / +:min_items+ /
+      # +:max_items+ are Integers, and +:minimum+ / +:maximum+ are Bounds pairs. A constraint
+      # that is absent, or that allows everything (+minLength: 0+), has no key.
+      module SchemaConstraints
+        # The constraints that apply to each schema type, with their OpenAPI keywords.
+        KEYWORDS: Hash[Symbol, Hash[Symbol, String]]
+
+        # Every keyword that carries a constraint, including the ones folded into another.
+        ALL_KEYWORDS: Array[String]
+
+        # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
+        def self.read: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
+
+        # : (Hash[untyped, untyped]) -> bool
+        def self.any?: (Hash[untyped, untyped]) -> bool
+
+        # +null+ only says that the property is nullable, and a boolean enum with both values
+        # allows everything.
+        # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
+        private def self.enum: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
+
+        # : (untyped, ActiveModel::Type::Value) -> untyped
+        private def self.cast: (untyped, ActiveModel::Type::Value) -> untyped
+
+        # OpenAPI 3.0 writes an exclusive limit as +minimum: 0, exclusiveMinimum: true+, and
+        # 3.1 as +exclusiveMinimum: 0+.
+        # : (Hash[untyped, untyped], String, String) -> Array[[Numeric, bool]]
+        private def self.limits: (Hash[untyped, untyped], String, String) -> Array[[ Numeric, bool ]]
+
+        # : (untyped) -> untyped
+        private def self.positive: (untyped) -> untyped
+
+        # : (Hash[untyped, untyped], String) -> untyped
+        private def self.fetch: (Hash[untyped, untyped], String) -> untyped
+      end
+    end
+  end
+end

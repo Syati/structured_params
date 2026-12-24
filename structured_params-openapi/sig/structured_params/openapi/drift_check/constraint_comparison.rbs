@@ -1,0 +1,66 @@
+# Generated from lib/structured_params/openapi/drift_check/constraint_comparison.rb with RBS::Inline
+
+module StructuredParams
+  module OpenAPI
+    class DriftCheck
+      # Compares the constraints of one property schema with the validations of its attribute.
+      class ConstraintComparison
+        @validations: ValidatorConstraints
+
+        @actual: Hash[Symbol, untyped]
+
+        @expected: Hash[Symbol, untyped]
+
+        @names: Array[Symbol]
+
+        @type: Symbol
+
+        VALIDATIONS: Hash[Symbol, String]
+
+        # See ValidatorConstraints for +items+.
+        # : (Hash[untyped, untyped], ValidatorConstraints, Symbol, ActiveModel::Type::Value, ?items: bool) -> void
+        def initialize: (Hash[untyped, untyped], ValidatorConstraints, Symbol, ActiveModel::Type::Value, ?items: bool) -> void
+
+        # Yields the kind and message of each finding; the kind is +:unsupported+ for a
+        # constraint that cannot be compared.
+        # : () { (Symbol, String) -> void } -> void
+        def each_finding: () { (Symbol, String) -> void } -> void
+
+        private
+
+        # : (Symbol) -> bool
+        def undetermined?: (Symbol) -> bool
+
+        # For integers, +enum: [1, 2, 3]+ and +1..3+ say the same thing.
+        # : () -> void
+        def drop_equivalent_range: () -> void
+
+        # : (Hash[Symbol, untyped], Hash[Symbol, untyped]) -> bool
+        def range_equals_enum?: (Hash[Symbol, untyped], Hash[Symbol, untyped]) -> bool
+
+        # +presence+ already rejects +""+ and +[]+, so a minimum of 1 adds nothing on either side.
+        # : (Symbol, untyped, untyped) -> bool
+        def implied_by_presence?: (Symbol, untyped, untyped) -> bool
+
+        # : (Symbol) -> bool
+        def minimum_size?: (Symbol) -> bool
+
+        # : (Symbol, untyped, untyped) -> [Symbol, String]?
+        def compare: (Symbol, untyped, untyped) -> [ Symbol, String ]?
+
+        # Enum values are compared with +==+, as +inclusion+ does, and regardless of their order.
+        # : (Symbol, untyped, untyped) -> bool
+        def same?: (Symbol, untyped, untyped) -> bool
+
+        # : (Symbol) -> String
+        def keyword: (Symbol) -> String
+
+        # : (Symbol, untyped) -> String
+        def format_value: (Symbol, untyped) -> String
+
+        # : (Symbol, untyped, bool) -> String
+        def format_limit: (Symbol, untyped, bool) -> String
+      end
+    end
+  end
+end

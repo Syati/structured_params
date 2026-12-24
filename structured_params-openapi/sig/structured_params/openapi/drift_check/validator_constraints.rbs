@@ -1,0 +1,106 @@
+# Generated from lib/structured_params/openapi/drift_check/validator_constraints.rb with RBS::Inline
+
+module StructuredParams
+  module OpenAPI
+    class DriftCheck
+      # Reads the validations of one attribute into the same form as SchemaConstraints.
+      # +validates_raw+ validations are included.
+      class ValidatorConstraints
+        @found: Hash[Symbol, Array[untyped]]
+
+        @validators: Array[[ untyped, bool ]]
+
+        @attribute_type: ActiveModel::Type::Value
+
+        @items: bool
+
+        @type: Symbol
+
+        # Options that let a validation be skipped as a whole.
+        CONDITIONS: Array[Symbol]
+
+        # Constraints that a blank value would violate.
+        REJECTING_BLANK: Array[Symbol]
+
+        # Options of the numericality and comparison validators: the constraints they set, and
+        # whether the limit is exclusive.
+        LIMITS: Hash[Symbol, [ Array[Symbol], bool ]]
+
+        # Whether the attribute has a validation that may set a constraint.
+        # : (singleton(StructuredParams::Params), Symbol) -> bool
+        def self.any?: (singleton(StructuredParams::Params), Symbol) -> bool
+
+        # Constraints whose validation is conditional or computed at run time, so its effect
+        # cannot be read from the class.
+        attr_reader undetermined: Array[Symbol]
+
+        # +type+ is the schema type. With +items+, an array attribute is read as its elements:
+        # +type+ and +attribute_type+ are those of the elements, and only +:enum+ is meaningful,
+        # because +inclusion+ is the one standard validation that applies to each element.
+        # : (singleton(StructuredParams::Params), Symbol, Symbol, ActiveModel::Type::Value, ?items: bool) -> void
+        def initialize: (singleton(StructuredParams::Params), Symbol, Symbol, ActiveModel::Type::Value, ?items: bool) -> void
+
+        # : () -> Hash[Symbol, untyped]
+        def to_h: () -> Hash[Symbol, untyped]
+
+        # Whether +presence+ rejects blank values: +true+, +false+, or +nil+ when it is conditional.
+        # +allow_nil+ still rejects +""+ and +[]+.
+        # : () -> bool?
+        def presence: () -> bool?
+
+        private
+
+        # : (untyped, bool) -> void
+        def read: (untyped, bool) -> void
+
+        # : (untyped, bool) -> void
+        def read_inclusion: (untyped, bool) -> void
+
+        # +validates_raw+ compares the input before the cast, so +"1"+ there stands for 1.
+        # : (untyped, Array[untyped], bool) -> void
+        def add_enum: (untyped, Array[untyped], bool) -> void
+
+        # +inclusion: { in: [true, false] }+ is how Rails requires a boolean, not a constraint.
+        # : (Array[untyped]) -> bool
+        def any_boolean?: (Array[untyped]) -> bool
+
+        # : (untyped) -> void
+        def read_length: (untyped) -> void
+
+        # : (untyped, Symbol, untyped) -> void
+        def add_length: (untyped, Symbol, untyped) -> void
+
+        # : (untyped) -> void
+        def read_limits: (untyped) -> void
+
+        # : (untyped, untyped) -> void
+        def read_range: (untyped, untyped) -> void
+
+        # : (untyped, Symbol, untyped, bool) -> void
+        def add_limit: (untyped, Symbol, untyped, bool) -> void
+
+        # : (untyped, Symbol, untyped) -> void
+        def add: (untyped, Symbol, untyped) -> void
+
+        # : (*Symbol) -> void
+        def undetermine: (*Symbol) -> void
+
+        # : (untyped) -> bool
+        def conditional?: (untyped) -> bool
+
+        # +allow_blank+ accepts +""+ or +[]+ although the constraint does not, unless +presence+
+        # rejects it anyway. For a boolean, +false+ is blank. A blank input for the other types is
+        # cast to +nil+, and a blank array has no elements to violate anything.
+        # : (untyped, Symbol) -> bool
+        def lets_blank_through?: (untyped, Symbol) -> bool
+
+        # Several validations of the same attribute all have to pass, so the strictest one counts.
+        # : (Symbol, Array[untyped]) -> untyped
+        def tightest: (Symbol, Array[untyped]) -> untyped
+
+        # : () -> bool
+        def numeric?: () -> bool
+      end
+    end
+  end
+end

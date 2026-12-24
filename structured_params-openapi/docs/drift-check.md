@@ -17,6 +17,7 @@ classes, so a change on one side cannot silently diverge from the other.
   - [Scalar types](#scalar-types)
   - [Attributes and required properties](#attributes-and-required-properties)
   - [Property names](#property-names)
+  - [Constraints](#constraints)
 - [Using it in RSpec](#using-it-in-rspec)
 - [Ignoring a specific finding](#ignoring-a-specific-finding)
 - [Rake task and Registry](#rake-task-and-registry)
@@ -203,6 +204,43 @@ StructuredParams::OpenAPI::DriftCheck.call(
 )
 ```
 
+### Constraints
+
+Constraints such as `enum` are not compared by default. Turn the comparison on with:
+
+```ruby
+StructuredParams::OpenAPI.configure do |config|
+  config.check_constraints = true
+end
+```
+
+| Schema | Validation |
+|--------|------------|
+| `enum`, `const` | `inclusion` |
+| `minLength`, `maxLength` | `length` |
+| `minItems`, `maxItems` | `length` of the array attribute |
+| `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` | `numericality`, `comparison`, or `inclusion` with a range |
+| `enum` of array `items` | `inclusion` of the array attribute, which checks each element |
+
+| Kind | Meaning |
+|------|---------|
+| `missing_constraint` | only the schema has the constraint |
+| `unexpected_constraint` | only the class has it, so API clients cannot know about it |
+| `constraint_mismatch` | both have it, with different values |
+
+- `validates_raw` is read as well. When several validations apply, the strictest counts.
+- `presence: true` counts as a minimum length of 1, and `> 0` equals `>= 1` for integers.
+- A check is skipped when its validation depends on `if:`, `unless:`, `on:` or `except_on:`,
+  takes its value from a Proc or a method, or uses `allow_blank:` where a blank value would
+  break the constraint.
+- A constraint enforced in another way, such as a custom `validate` method or `acceptance`,
+  cannot be seen and is reported as `missing_constraint`. Accept it with [`ignore_drift`](#ignoring-a-specific-finding).
+- `pattern`, `format`, `multipleOf` and `uniqueItems` are not compared, and are not listed as
+  skipped. The same goes for `comparison` on dates. Constraints inside a `oneOf`/`anyOf`, and
+  those of array items other than `enum`, are skipped.
+- `STRUCTURED_PARAMS_STRICT=1` fails on these skips too, and `ignore_drift` does not apply to
+  them.
+
 ## Using it in RSpec
 
 Use the result as the failure message so a CI failure lists every detected difference.
@@ -233,8 +271,8 @@ end
   nested object reused by several top-level parameter classes.
 - Omit `kind:` to ignore every error kind at that path. Valid kinds are
   `missing_attribute`, `unexpected_attribute`, `missing_presence_validation`,
-  `type_mismatch`, `missing_schema` and `unresolved_reference`; anything else raises
-  `ArgumentError`.
+  `type_mismatch`, `missing_schema`, `unresolved_reference`, `missing_constraint`,
+  `unexpected_constraint` and `constraint_mismatch`; anything else raises `ArgumentError`.
 - Pass `parameter_class:` (a class or its name) to limit a rule to one class.
 - Paths use attribute names joined with `.`, with `[]` for array items (for example
   `items[].sku`). Each of `path:`, `kind:` and `parameter_class:` narrows a rule and an
