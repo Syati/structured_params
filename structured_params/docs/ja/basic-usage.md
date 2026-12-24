@@ -30,6 +30,8 @@ def create
 end
 ```
 
+`attribute` は [ActiveModel::Attributes](https://api.rubyonrails.org/classes/ActiveModel/Attributes/ClassMethods.html) のものなので、`default:` などのオプションも Rails と同じように使えます。
+
 ## ネストオブジェクト
 
 ネストしたオブジェクトは、`attribute :name, :object, value_class: SomeParams` で定義します。

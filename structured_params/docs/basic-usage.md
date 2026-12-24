@@ -30,6 +30,8 @@ def create
 end
 ```
 
+`attribute` is the one from [ActiveModel::Attributes](https://api.rubyonrails.org/classes/ActiveModel/Attributes/ClassMethods.html), so options such as `default:` work as they do in Rails.
+
 ## Nested Objects
 
 Use `attribute :name, :object, value_class: SomeParams` to define a nested object.

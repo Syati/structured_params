@@ -94,9 +94,26 @@ end
 user = User.create!(user_params.attributes.except('internal_field'))
 ```
 
+### 関連を保存する
+
+ネストオブジェクトは、JSON を保存するカラムにはそのまま渡せます。関連の場合は `ActiveRecord::AssociationTypeMismatch` が発生するので、`accepts_nested_attributes_for` を使い、キーの名前を変えてください。
+
+```ruby
+class User < ApplicationRecord
+  has_one :address
+  has_many :hobbies
+  accepts_nested_attributes_for :address, :hobbies
+end
+
+attributes = user_params.attributes(compact_mode: :nil_only)
+User.create!(attributes.transform_keys("address" => "address_attributes", "hobbies" => "hobbies_attributes"))
+```
+
+`compact_mode: :nil_only` は、送られなかった関連を除くために付けています。`nil` のまま渡すと、Rails がエラーにします。
+
 ### PATCH での部分更新
 
-`attributes` には宣言したすべての属性が含まれ、送られなかった属性は `nil` になります。そのまま `update` に渡すと、既存の値が `nil` で上書きされます。送られたキーだけを残してください。
+JSON API の PATCH では、変更する項目だけが送られることがあります。一方、`attributes` には宣言したすべての属性が含まれ、送られなかった属性は `nil`（`default:` があればその値）になります。そのまま `update` に渡すと、既存の値が上書きされます。送られたキーだけを残してください。
 
 ```ruby
 def update
@@ -115,3 +132,11 @@ end
 `valid?` は送られなかった属性も検証します。そのため `validates :name, presence: true` があると、`age` だけを変えるリクエストは拒否されます。このようなバリデーションがあるクラスでは、それを含まない更新用のクラスを別に定義してください。
 
 `null` で送られたキーは残るので、クライアントは値を消すこともできます。`slice` が見るのはトップレベルだけです。送られたネストオブジェクトの中で欠けている属性は、`nil` のままです。
+
+クライアントが `null` で値を消す必要がなければ、代わりに `compact_mode: :nil_only` も使えます。ネストオブジェクトの中の `nil` も取り除きます。
+
+```ruby
+user.update!(user_params.attributes(compact_mode: :nil_only))
+```
+
+この場合、`null` で送られたキーは無視されます。`default:` のある属性は、送られなくても残って既存の値を上書きします。そのような属性があるクラスでは `.slice(*params.keys)` も付けてください。`:all_blank` は `false` や `""` への変更も捨てるので、部分更新には使わないでください。
