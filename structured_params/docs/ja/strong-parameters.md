@@ -112,6 +112,8 @@ SignupForm.permit_attribute_names
 # => [:password, :password_confirmation, :terms]
 ```
 
+直接、またはほかのクラスを通して自分自身を含むクラスは、permit リストが有限になりません。そのため `permit_attribute_names`、`permit`、`new(params)` は `ArgumentError` になります。通常の Hash を渡す `new` は使えますが、絞り込みは行わず、未知のキーがあると `ActiveModel::UnknownAttributeError` になります。
+
 ## コントローラーの書き方
 
 ### API コントローラー

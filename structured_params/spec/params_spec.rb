@@ -16,6 +16,50 @@ RSpec.describe StructuredParams::Params do
     }
   end
 
+  describe '.permit_attribute_names with a circular value_class' do
+    before do
+      stub_const('NodeParams', Class.new(described_class))
+      stub_const('TreeParams', Class.new(described_class))
+      TreeParams.attribute :name, :string
+      TreeParams.attribute :root, :object, value_class: NodeParams
+      NodeParams.attribute :name, :string
+    end
+
+    it 'raises when a class contains itself' do
+      NodeParams.attribute :children, :array, value_class: NodeParams
+
+      expect { NodeParams.new(ActionController::Parameters.new(name: 'a')) }
+        .to raise_error(ArgumentError, /circular value_class: NodeParams -> NodeParams\z/)
+    end
+
+    it 'raises when a class contains itself through another class' do
+      NodeParams.attribute :tree, :object, value_class: TreeParams
+
+      expect { TreeParams.permit_attribute_names }
+        .to raise_error(ArgumentError, /circular value_class: TreeParams -> NodeParams -> TreeParams\z/)
+    end
+
+    it 'raises the same error again on the next call' do
+      NodeParams.attribute :children, :array, value_class: NodeParams
+
+      2.times do
+        expect { NodeParams.permit_attribute_names }.to raise_error(ArgumentError, /: NodeParams -> NodeParams\z/)
+      end
+    end
+
+    it 'accepts a class used by two attributes' do
+      TreeParams.attribute :other, :object, value_class: NodeParams
+
+      expect(TreeParams.permit_attribute_names).to eq([:name, { root: [:name] }, { other: [:name] }])
+    end
+
+    it 'still accepts a Hash' do
+      NodeParams.attribute :children, :array, value_class: NodeParams
+
+      expect(NodeParams.new(children: [{ name: 'b' }]).children.first.name).to eq('b')
+    end
+  end
+
   describe '.new' do
     let(:valid_params) do
       {

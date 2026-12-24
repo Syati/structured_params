@@ -90,18 +90,23 @@ module StructuredParams
       # Includes the inputs that confirmation and acceptance validators read
       # (e.g. :password_confirmation) even when they are not declared as attributes,
       # because those validators pass when the value is missing.
+      #
+      # Raises ArgumentError when a value_class contains itself, directly or through other
+      # classes: Strong Parameters needs a finite list.
       #: () -> Array[untyped]
       def permit_attribute_names
-        declared = attribute_types.map do |name, type|
-          name = name.to_sym
+        reject_circular_value_class do
+          declared = attribute_types.map do |name, type|
+            name = name.to_sym
 
-          if type.is_a?(Type::Object) || type.is_a?(Type::Array)
-            { name => type.permit_attribute_names }
-          else
-            name
+            if type.is_a?(Type::Object) || type.is_a?(Type::Array)
+              { name => type.permit_attribute_names }
+            else
+              name
+            end
           end
+          declared + undeclared_validation_inputs
         end
-        declared + undeclared_validation_inputs
       end
 
       # Permit parameters with optional require
@@ -147,6 +152,23 @@ module StructuredParams
       end
 
       private
+
+      # Tracks the classes whose permit list is being built in this fiber
+      #: [T] () { () -> T } -> T
+      def reject_circular_value_class
+        building = (Thread.current[:structured_params_permit_classes] ||= [])
+        if building.include?(self)
+          path = [*building.drop_while { |klass| klass != self }, self].map(&:inspect).join(' -> ')
+          raise ArgumentError, "cannot build a permit list for a circular value_class: #{path}"
+        end
+
+        building.push(self)
+        begin
+          yield
+        ensure
+          building.pop
+        end
+      end
 
       # Inputs read by confirmation and acceptance validators that are not declared as attributes
       #: () -> Array[Symbol]
