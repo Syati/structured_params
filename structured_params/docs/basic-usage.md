@@ -1,8 +1,11 @@
-# Basic Usage
+---
+title: Basic Usage
+description: Define parameter classes, nested objects, and arrays
+---
 
 Define a parameter class by inheriting from `StructuredParams::Params`. Declare typed attributes with `attribute` and use standard ActiveModel validations.
 
-The controller examples on this page are for JSON APIs, where parameters are sent at the top level (`{ "name": "Alice" }`). For HTML forms, where they are nested under a key such as `user`, see [Using as Form Objects](form-objects.md). Defining attributes works the same way in both.
+The controller examples on this page are for JSON APIs, where parameters are sent at the top level (`{ "name": "Alice" }`). For HTML forms, where they are nested under a key such as `user`, see [Using as Form Objects](https://structured-params.docs7.io/form-objects). Defining attributes works the same way in both.
 
 ## Table of Contents
 

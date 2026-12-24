@@ -1,4 +1,7 @@
-# Installation and Setup
+---
+title: Installation and Setup
+description: Add StructuredParams to a Rails application
+---
 
 Steps to add StructuredParams to a Rails application.
 
@@ -71,7 +74,7 @@ If you only need configuration and want to avoid the default names, use `registe
 
 > **Note:** `array_index_base` affects `human_attribute_name` and therefore `full_messages`.
 > For APIs returning raw error keys (the typical pattern), this setting has no visible effect.
-> Elements with an [`item_label`](form-objects.md#labelling-array-elements) show the label instead of the index.
+> Elements with an [`item_label`](https://structured-params.docs7.io/form-objects#labelling-array-elements) show the label instead of the index.
 
 ## Custom Type Registration
 

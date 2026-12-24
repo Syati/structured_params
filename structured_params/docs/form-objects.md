@@ -1,4 +1,7 @@
-# Using as Form Objects
+---
+title: Using as Form Objects
+description: Use parameter classes as form objects in Rails views
+---
 
 `StructuredParams::Params` can be used as a Rails form object. It integrates with `form_with` / `form_for` and works seamlessly in views.
 
@@ -552,7 +555,7 @@ end
 
 ## Related Documentation
 
-- [Basic Usage](basic-usage.md)
-- [Validation](validation.md)
-- [Error Handling](error-handling.md)
-- [Strong Parameters](strong-parameters.md)
+- [Basic Usage](https://structured-params.docs7.io/basic-usage)
+- [Validation](https://structured-params.docs7.io/validation)
+- [Error Handling](https://structured-params.docs7.io/error-handling)
+- [Strong Parameters](https://structured-params.docs7.io/strong-parameters)

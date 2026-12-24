@@ -1,4 +1,7 @@
-# Strong Parameters Integration
+---
+title: Strong Parameters Integration
+description: Generate permit lists automatically
+---
 
 StructuredParams provides three ways to integrate with Strong Parameters depending on your use case.
 
@@ -191,7 +194,7 @@ Admin::UserForm.permit(params)
 # Internally calls: params.require(:admin_user).permit(...)
 ```
 
-See [Form Objects](form-objects.md) for details on `model_name` customization.
+See [Form Objects](https://structured-params.docs7.io/form-objects) for details on `model_name` customization.
 
 ## Choosing the Right Approach
 
