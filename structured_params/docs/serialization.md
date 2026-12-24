@@ -94,6 +94,23 @@ To leave out specific attributes, use `except`:
 user = User.create!(user_params.attributes.except('internal_field'))
 ```
 
+### Saving Associations
+
+A nested object can be passed as is when the column stores JSON. When it is an association, Rails raises `ActiveRecord::AssociationTypeMismatch`, so use `accepts_nested_attributes_for` and rename the keys:
+
+```ruby
+class User < ApplicationRecord
+  has_one :address
+  has_many :hobbies
+  accepts_nested_attributes_for :address, :hobbies
+end
+
+attributes = user_params.attributes(compact_mode: :nil_only)
+User.create!(attributes.transform_keys("address" => "address_attributes", "hobbies" => "hobbies_attributes"))
+```
+
+`compact_mode: :nil_only` leaves out associations that were not sent; Rails raises an error when they are `nil`.
+
 ### Partial Updates (PATCH)
 
 `attributes` includes every declared attribute, and one that was not sent is `nil`, or its `default:` if it has one. Passing it to `update` therefore overwrites existing values. Keep only the keys that were sent:
@@ -123,3 +140,9 @@ user.update!(user_params.attributes(compact_mode: :nil_only))
 ```
 
 Keys sent as `null` are then ignored. An attribute with a `default:` is kept even when it was not sent, and overwrites the existing value; add `.slice(*params.keys)` if the class has one. Do not use `:all_blank` for partial updates: it also discards changes to `false` or `""`.
+
+With a form object, the values are nested under a key such as `user`, so `slice(*params.keys)` returns `{}` and nothing is updated. Take the keys from the nested parameters:
+
+```ruby
+user.update!(@form.attributes.slice(*params[:user].keys))
+```

@@ -30,6 +30,25 @@ def create
 end
 ```
 
+## Default Values
+
+Use `default:` to set the value of an attribute that was not sent. Pass a lambda for a value computed on each call.
+
+```ruby
+class SearchParams < StructuredParams::Params
+  attribute :sort,     :string,  default: "name"
+  attribute :per_page, :integer, default: 20
+  attribute :tags,     :array,   value_type: :string, default: -> { [] }
+end
+
+SearchParams.new({}).attributes
+# => { "sort" => "name", "per_page" => 20, "tags" => [] }
+
+SearchParams.new(per_page: nil).per_page   # => nil
+```
+
+The default is not used when the key is sent as `null`. For PATCH requests, see [Partial Updates (PATCH)](https://structured-params.docs7.io/serialization#partial-updates-patch): defaults can overwrite existing values.
+
 ## Nested Objects
 
 Use `attribute :name, :object, value_class: SomeParams` to define a nested object.
