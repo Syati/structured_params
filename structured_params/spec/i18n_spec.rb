@@ -200,6 +200,38 @@ RSpec.describe StructuredParams::I18n do
       it 'falls back to the default format when neither scope has the key' do
         expect(param_class.human_attribute_name(:'hobbies.0')).to eq('趣味 0')
       end
+
+      context 'when array elements have a label' do
+        let(:labeled_class) do
+          item_class = Class.new(HobbyParameter) do
+            def self.name = 'HobbyParameter'
+            def item_label = name
+          end
+          Class.new(param_class) { attribute :hobbies, :array, value_class: item_class }
+        end
+        let(:param) { labeled_class.new(hobbies: [{ name: 'Tennis' }]) }
+
+        let(:ja_overrides) do
+          {
+            activemodel: {
+              errors: { nested_attribute: { array_labeled: 'AM %<parent>s %<label>s %<child>s',
+                                            array_item_labeled: 'AM %<parent>s %<label>s' } }
+            },
+            structured_params: {
+              attributes: { user: { hobbies: '趣味' } },
+              errors: { nested_attribute: { array_labeled: '%<parent>s「%<label>s」の%<child>s' } }
+            }
+          }
+        end
+
+        it 'uses the labeled format in that scope' do
+          expect(labeled_class.human_attribute_name(:'hobbies.0.name', base: param)).to eq('趣味「Tennis」の名前')
+        end
+
+        it 'falls back to the activemodel labeled format' do
+          expect(labeled_class.human_attribute_name(:'hobbies.0', base: param)).to eq('AM 趣味 Tennis')
+        end
+      end
     end
 
     describe 'using value_class i18n translations' do

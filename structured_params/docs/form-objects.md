@@ -312,7 +312,7 @@ A `nil` or blank label falls back to the index, and error keys do not change. An
 - `item_label` is called on elements that failed validation, so allow for `nil` attributes (e.g. `code&.upcase`).
 - The label is read when `full_messages` is called. If you reorder the array after validation, call `valid?` again first.
 
-These i18n keys set the format when there is a label. `%{index}` is also available. Without them the parts are joined with spaces; `array` and `array_item` are not used for labelled elements, so define these as well if you customized those.
+These i18n keys set the format when there is a label. They follow `i18n_scope` in the same way as the formats above. `%{index}` is also available. Without them the parts are joined with spaces; `array` and `array_item` are not used for labelled elements, so define these as well if you customized those.
 
 - `activemodel.errors.nested_attribute.array_labeled` — e.g. `items.0.quantity` (uses `%{parent}`, `%{label}`, `%{child}`)
 - `activemodel.errors.nested_attribute.array_item_labeled` — e.g. `items.0` (uses `%{parent}`, `%{label}`)

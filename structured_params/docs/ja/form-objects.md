@@ -312,7 +312,7 @@ order.errors.attribute_names # => [:"items.0.quantity"]
 - `item_label` は検証に失敗した要素で呼ばれるので、属性が `nil` の場合を考慮してください（例: `code&.upcase`）。
 - ラベルは `full_messages` を呼んだときに読まれます。検証後に配列を並べ替えた場合は、先に `valid?` を呼び直してください。
 
-ラベルがあるときの書式は、次の i18n キーで設定します。`%{index}` も使えます。設定がなければ、各部分を空白でつなぎます。ラベル付きの要素には `array` と `array_item` が使われないので、これらを変更している場合は次のキーも定義してください。
+ラベルがあるときの書式は、次の i18n キーで設定します。`i18n_scope` の扱いは上の書式と同じです。`%{index}` も使えます。設定がなければ、各部分を空白でつなぎます。ラベル付きの要素には `array` と `array_item` が使われないので、これらを変更している場合は次のキーも定義してください。
 
 - `activemodel.errors.nested_attribute.array_labeled`: 例: `items.0.quantity`（`%{parent}`、`%{label}`、`%{child}` を使用）
 - `activemodel.errors.nested_attribute.array_item_labeled`: 例: `items.0`（`%{parent}`、`%{label}` を使用）
