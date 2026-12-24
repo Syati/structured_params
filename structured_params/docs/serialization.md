@@ -69,6 +69,15 @@ user_params.as_json   # => Hash ready for JSON serialization
 user_params.as_json(only: [:name])   # => { "name" => "John Doe" }
 ```
 
+## Inspecting an Object
+
+`inspect` shows the attribute names but not the values, so that input such as passwords does not end up in logs or error reports. Use `attributes` to see the values.
+
+```ruby
+LoginForm.new(email: "john@example.com", password: "secret").inspect
+# => "#<LoginForm email: [FILTERED], password: [FILTERED]>"
+```
+
 ## Integration with ActiveRecord
 
 Pass `attributes` directly to ActiveRecord models:

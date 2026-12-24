@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'pp'
 require 'spec_helper'
 
 RSpec.describe StructuredParams::Params do
@@ -488,6 +489,24 @@ RSpec.describe StructuredParams::Params do
 
     it 'works inside another Hash' do
       expect({ user: user_param }.as_json).to eq('user' => user_param.attributes)
+    end
+  end
+
+  describe '#inspect' do
+    let(:user_param) { UserParameter.new(name: 'Secret name', address: { city: 'Secret city' }) }
+
+    it 'shows the class and attribute names without the values' do
+      expect(user_param.inspect).to start_with('#<UserParameter name: [FILTERED], ')
+      expect(user_param.inspect).not_to include('Secret')
+    end
+
+    it 'hides the values from pp' do
+      expect(PP.pp(user_param, +'')).not_to include('Secret')
+    end
+
+    it 'works for a class without attributes' do
+      stub_const('EmptyParams', Class.new(described_class))
+      expect(EmptyParams.new({}).inspect).to eq('#<EmptyParams>')
     end
   end
 

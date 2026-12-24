@@ -142,6 +142,11 @@ module StructuredParams
     def attributes: (?symbolize: false, ?compact_mode: :none | :nil_only | :all_blank) -> Hash[String, untyped]
                   | (?symbolize: true, ?compact_mode: :none | :nil_only | :all_blank) -> Hash[Symbol, untyped]
 
+    # Leaves out the values, so that input such as passwords does not end up in logs or error reports.
+    # Use #attributes to see them.
+    # : () -> String
+    def inspect: () -> String
+
     private
 
     # Whether attribute is the path of an element of an array attribute (e.g. "hobbies.0")

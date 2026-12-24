@@ -220,6 +220,14 @@ module StructuredParams
       end
     end
 
+    # Leaves out the values, so that input such as passwords does not end up in logs or error reports.
+    # Use #attributes to see them.
+    #: () -> String
+    def inspect
+      names = self.class.attribute_types.keys.map { |name| "#{name}: [FILTERED]" }
+      "#<#{[self.class.inspect, names.join(', ')].compact_blank.join(' ')}>"
+    end
+
     private
 
     # Whether attribute is the path of an element of an array attribute (e.g. "hobbies.0")

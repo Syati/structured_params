@@ -69,6 +69,15 @@ user_params.as_json   # => JSON に変換できる Hash
 user_params.as_json(only: [:name])   # => { "name" => "John Doe" }
 ```
 
+## inspect の表示
+
+`inspect` は属性名だけを表示し、値は表示しません。パスワードなどの入力値が、ログやエラー通知に残るのを防ぐためです。値を見るには `attributes` を使ってください。
+
+```ruby
+LoginForm.new(email: "john@example.com", password: "secret").inspect
+# => "#<LoginForm email: [FILTERED], password: [FILTERED]>"
+```
+
 ## ActiveRecord との連携
 
 `attributes` は、ActiveRecord のモデルにそのまま渡せます。
