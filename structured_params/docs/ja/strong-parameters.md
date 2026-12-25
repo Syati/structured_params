@@ -35,7 +35,7 @@ end
 user_params = UserParams.new(UserParams.permit(params, require: false))
 ```
 
-`permit` を明示的に呼ぶと、オブジェクトや配列に渡された型の違う値は、エラーなしで取り除かれます。`UserParams.new(params)` なら [`:invalid` エラーになります](https://structured-params.docs7.io/ja/validation#型の違う値)。
+`permit` を明示的に呼ぶと、`address: "x"` のように Strong Parameters が取り除く型の違う値は、エラーになりません。`UserParams.new(params)` なら [`:invalid` エラーになります](https://structured-params.docs7.io/ja/validation#型の違う値)。
 
 ## フォームオブジェクト
 

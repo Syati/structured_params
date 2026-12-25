@@ -119,7 +119,7 @@ user_params.errors[:"hobbies.0"]   # => ["is invalid"]
 
 - オブジェクトの配列に含まれる空文字（`hobbies: [""]`）は無視します。Rails のフォームが、未選択を示すために送るためです。
 - 通常の属性に渡した Hash や配列（`name: { a: 1 }`）は、Strong Parameters が取り除きます。送られなかった場合と同じ扱いで、`nil`（`default:` があればその値）になり、`:invalid` エラーは付きません。
-- 自分で `permit` を呼び、その結果を `new` に渡した場合は、取り除かれた値が残らないのでエラーにできません。
+- 自分で `permit` を呼んでその結果を `new` に渡した場合と、クラスで `permit` を上書きした場合は、取り除かれた値が残らないのでエラーにできません。
 - `action_on_unpermitted_parameters = :raise` の場合は、`address: "x"` のように取り除かれる値があると、エラーを付ける前に Rails が例外を発生させます。
 
 `UserParams.new` に Hash と `ActionController::Parameters` 以外を直接渡すと、これまでどおり `ArgumentError` になります。また、ネストした属性に未知のキーを含む通常の Hash を渡すと、その属性を最初に読むか検証したときに `ActiveModel::UnknownAttributeError` になります。

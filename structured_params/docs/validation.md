@@ -119,7 +119,7 @@ The same errors are added for `ActionController::Parameters`, with these differe
 
 - Empty strings in an array of objects (`hobbies: [""]`) are ignored, because Rails forms send them for an empty selection.
 - A Hash or an array given for a plain attribute (`name: { a: 1 }`) is dropped by Strong Parameters. The attribute is treated as not sent: it is `nil` (or its `default:`), and no `:invalid` error is added.
-- If you call `permit` yourself and pass the result to `new`, the dropped values are gone and cannot be reported.
+- If you call `permit` yourself and pass the result to `new`, or override `permit` in the class, the dropped values are gone and cannot be reported.
 - With `action_on_unpermitted_parameters = :raise`, Rails raises for a dropped value such as `address: "x"` before it can be reported.
 
 Passing something other than a Hash or `ActionController::Parameters` directly to `UserParams.new` still raises `ArgumentError`. A plain Hash with unknown keys for a nested attribute still raises `ActiveModel::UnknownAttributeError` when the attribute is first read or validated.

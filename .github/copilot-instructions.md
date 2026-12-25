@@ -93,7 +93,7 @@ This command will:
 
 - For API usage: Use simple `UserParams.new(params)` 
 - For Form Objects: Use `UserForm.new(params)`
-- `permit` method is available but not required. Values of the wrong type for objects and arrays are then dropped without an error
+- `permit` method is available but not required. With it, values of the wrong type that Strong Parameters drops (e.g. `address: "x"`) are not reported as errors
 
 ### Form Objects
 

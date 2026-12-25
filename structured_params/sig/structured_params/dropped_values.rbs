@@ -28,7 +28,7 @@ module StructuredParams
     private def self.restore_object: (untyped, untyped, untyped, untyped) -> untyped
 
     # Strong Parameters keeps the hashes in order, so they are matched by position.
-    # If their number differs, an overridden permit changed them, and its result is used as is.
+    # Their number differs if the permit list does not describe objects, e.g. hobbies: [].
     # : (untyped, ::Array[untyped], untyped, untyped) -> untyped
     private def self.restore_elements: (untyped, ::Array[untyped], untyped, untyped) -> untyped
   end

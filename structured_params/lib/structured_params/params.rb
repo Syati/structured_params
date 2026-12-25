@@ -271,6 +271,9 @@ module StructuredParams
     def process_action_controller_parameters(params)
       nested = require_nested_parameters?(params)
       permitted = self.class.permit(params, require: nested).to_h
+      # What an overridden permit changed is unknown, so its result is used as is
+      return permitted unless self.class.method(:permit).owner == Params.singleton_class
+
       source = nested ? params.require(self.class.model_name.param_key) : params
       DroppedValues.restore(self.class, source, permitted, self.class.permit_attribute_names)
     end

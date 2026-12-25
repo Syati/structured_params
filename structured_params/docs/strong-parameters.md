@@ -35,7 +35,7 @@ If you prefer to be explicit, use `permit` with `require: false`:
 user_params = UserParams.new(UserParams.permit(params, require: false))
 ```
 
-With an explicit `permit`, values of the wrong type for objects and arrays are dropped without an error, while `UserParams.new(params)` [reports them as `:invalid`](https://structured-params.docs7.io/validation#values-of-the-wrong-type).
+With an explicit `permit`, values of the wrong type that Strong Parameters drops, such as `address: "x"`, are not reported, while `UserParams.new(params)` [reports them as `:invalid`](https://structured-params.docs7.io/validation#values-of-the-wrong-type).
 
 ## Form Objects
 

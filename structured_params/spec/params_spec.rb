@@ -305,6 +305,8 @@ RSpec.describe StructuredParams::Params do
                { name: 'a', address: { city: 'a' }, hobbies: [{ name: 'a' }], tags: ['a'] }, { 'name' => 'a' }],
               ['values of the wrong type left out', [:name],
                { name: 'a', address: 'x', hobbies: ['x'], tags: 'x' }, { 'name' => 'a' }],
+              ['lists that do not describe objects', [{ address: [], hobbies: [] }],
+               { address: { city: 'a' }, hobbies: [{ name: 'a' }] }, {}],
               ['object narrowed', [{ address: [:city] }],
                { address: { city: 'a', prefecture: 'b' } }, { 'address' => { 'city' => 'a' } }],
               ['array narrowed', [{ hobbies: [:name] }],
@@ -332,29 +334,28 @@ RSpec.describe StructuredParams::Params do
           end
         end
 
-        it 'does not put back what an overridden permit removes' do
-          company_class.define_singleton_method(:permit) do |params, require: true|
-            super(params, require: require).except(:user, :tags)
+        context 'with an overridden permit' do
+          let(:params) do
+            ActionController::Parameters.new(address: 'x', tags: 'x',
+                                             hobbies: [{ name: 'a', level: 1 }, 'x', { name: 'b', level: 2 }])
           end
-          company_class.attribute :tags, :array, value_type: :string
-          input = { user: { address: { city: 'a' }, tags: ['x'] }, tags: ['a'] }
-          company = company_class.new(ActionController::Parameters.new(input))
+          let(:user_class) do
+            Class.new(UserParameter) do
+              def self.name = 'UserParameter'
 
-          expect(company).to be_valid
-          expect(company.attributes.compact).to be_empty
-        end
-
-        it 'uses the result of an overridden permit that removes elements' do
-          user_class = Class.new(UserParameter) do
-            def self.name = 'UserParameter'
-
-            def self.permit(params, require: true)
-              super.tap { |permitted| permitted[:hobbies].reject! { |hobby| hobby[:name].blank? } }
+              def self.permit(params, require: true)
+                super.tap { |permitted| permitted[:hobbies] = permitted[:hobbies].reverse }
+              end
             end
           end
-          user_param = user_class.new(ActionController::Parameters.new(hobbies: [{ name: '' }, { name: 'b' }]))
 
-          expect(user_param.hobbies.map(&:name)).to eq(['b'])
+          it 'uses its result as is' do
+            user_param = user_class.new(params)
+            user_param.valid?
+
+            expect(user_param.hobbies.map(&:name)).to eq(%w[b a])
+            expect(user_param.errors.attribute_names.grep(/\A(address|tags|hobbies\.2)/)).to be_empty
+          end
         end
 
         it 'does not raise for numeric keys mixed with attribute names' do

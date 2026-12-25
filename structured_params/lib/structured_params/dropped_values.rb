@@ -67,7 +67,7 @@ module StructuredParams
       end
 
       # Strong Parameters keeps the hashes in order, so they are matched by position.
-      # If their number differs, an overridden permit changed them, and its result is used as is.
+      # Their number differs if the permit list does not describe objects, e.g. hobbies: [].
       #: (untyped, ::Array[untyped], untyped, untyped) -> untyped
       def restore_elements(item_type, elements, permitted, filters)
         hashes = permitted.is_a?(Hash) ? permitted.values : Array(permitted)
