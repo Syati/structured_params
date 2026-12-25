@@ -236,7 +236,7 @@ end
   報告しません。
 - 次の場合は比較せず skip します。`if:`、`unless:`、`on:`、`except_on:` が付いている場合、
   値を Proc やメソッドで決めている場合、空の値が制約に反するのに `allow_blank:` で通している
-  場合です。
+  場合です。ただし、同じ属性のほかのバリデーションだけで schema より厳しくなっていれば、報告します。
 - 独自の `validate` メソッドや `acceptance` など、ほかの方法で検証している制約は読み取れない
   ため、`missing_constraint` として報告されます。[`ignore_drift`](#特定の検出結果を無視する)で許容してください。
 - `pattern`、`format`、`multipleOf`、`uniqueItems` は比較せず、skip にも表示しません。

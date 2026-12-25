@@ -235,7 +235,8 @@ end
   them through at any length, but neither is reported.
 - A check is skipped when its validation depends on `if:`, `unless:`, `on:` or `except_on:`,
   takes its value from a Proc or a method, or uses `allow_blank:` where a blank value would
-  break the constraint.
+  break the constraint. If the other validations of the attribute already reject more than the
+  schema does, that is still reported.
 - A constraint enforced in another way, such as a custom `validate` method or `acceptance`,
   cannot be seen and is reported as `missing_constraint`. Accept it with [`ignore_drift`](#ignoring-a-specific-finding).
 - `pattern`, `format`, `multipleOf` and `uniqueItems` are not compared, and are not listed as

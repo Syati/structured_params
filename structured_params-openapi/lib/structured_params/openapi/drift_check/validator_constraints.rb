@@ -82,6 +82,18 @@ module StructuredParams
           validators.empty? ? false : nil
         end
 
+        # Several validations of the same attribute all have to pass, so the strictest one counts.
+        #: (Symbol, Array[untyped]) -> untyped
+        def tightest(name, values)
+          case name
+          when :enum then values.reduce { |left, right| left.select { |value| right.include?(value) } }
+          when :minimum then Bounds.lower(values, integer: @type == :integer)
+          when :maximum then Bounds.upper(values, integer: @type == :integer)
+          when :min_length, :min_items then values.max
+          else values.min
+          end
+        end
+
         private
 
         #: (untyped, bool) -> void
@@ -112,15 +124,24 @@ module StructuredParams
           return values if raw || !(members.is_a?(Hash) || members.is_a?(Set))
 
           values.reject do |value|
-            cast = @attribute_type.cast(value)
+            cast = cast(value)
             cast == value && !cast.eql?(value)
           end
+        end
+
+        # Some types raise for a value they do not support, such as a Symbol for +:float+. Such a
+        # value never matches the attribute, so it is kept as it is and shows up as a mismatch.
+        #: (untyped) -> untyped
+        def cast(value)
+          @attribute_type.cast(value)
+        rescue NoMethodError, TypeError, ArgumentError
+          value
         end
 
         # +validates_raw+ compares the input before the cast, so +"1"+ there stands for 1.
         #: (untyped, Array[untyped], bool) -> void
         def add_enum(validator, values, raw)
-          values = values.map { |value| @attribute_type.cast(value) } if raw
+          values = values.map { |value| cast(value) } if raw
           add(validator, :enum, values) unless any_boolean?(values)
         end
 
@@ -196,18 +217,6 @@ module StructuredParams
           return false unless validator.options[:allow_blank] && REJECTING_BLANK.include?(name)
 
           !@items && %i[string array boolean].include?(@attribute_type.type) && !presence
-        end
-
-        # Several validations of the same attribute all have to pass, so the strictest one counts.
-        #: (Symbol, Array[untyped]) -> untyped
-        def tightest(name, values)
-          case name
-          when :enum then values.reduce { |left, right| left.select { |value| right.include?(value) } }
-          when :minimum then Bounds.lower(values, integer: @type == :integer)
-          when :maximum then Bounds.upper(values, integer: @type == :integer)
-          when :min_length, :min_items then values.max
-          else values.min
-          end
         end
 
         #: () -> bool

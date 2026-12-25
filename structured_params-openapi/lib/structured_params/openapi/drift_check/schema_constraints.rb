@@ -18,10 +18,6 @@ module StructuredParams
           array: { min_items: 'minItems', max_items: 'maxItems' }
         }.freeze #: Hash[Symbol, Hash[Symbol, String]]
 
-        # Every keyword that carries a constraint, including the ones folded into another.
-        ALL_KEYWORDS = (KEYWORDS.values.flat_map(&:values) + %w[const exclusiveMinimum exclusiveMaximum])
-                       .uniq.freeze #: Array[String]
-
         class << self
           #: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
           def read(schema, type, attribute_type)
@@ -37,12 +33,16 @@ module StructuredParams
             constraints.slice(*KEYWORDS.fetch(type, {}).keys).compact
           end
 
+          # Whether the schema has a constraint of any type. Like +read+, it leaves out the ones
+          # that allow everything.
           #: (Hash[untyped, untyped]) -> bool
           def any?(schema)
-            ALL_KEYWORDS.any? do |keyword|
-              value = fetch(schema, keyword)
-              !(%w[minLength minItems].include?(keyword) ? positive(value) : value).nil?
-            end
+            sizes = [positive(fetch(schema, 'minLength')), fetch(schema, 'maxLength'),
+                     positive(fetch(schema, 'minItems')), fetch(schema, 'maxItems')]
+            limits = limits(schema, 'minimum', 'exclusiveMinimum') + limits(schema, 'maximum', 'exclusiveMaximum')
+            lists = enum_lists(schema).reject { |list| [true, false].difference(list).empty? }
+
+            [sizes.compact, limits, lists].any?(&:any?)
           end
 
           private
@@ -51,11 +51,16 @@ module StructuredParams
           # allows everything. With both +const+ and +enum+, a value has to satisfy both.
           #: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
           def enum(schema, type, attribute_type)
-            lists = [fetch(schema, 'enum'), [fetch(schema, 'const')]].grep(Array).map(&:compact).reject(&:empty?)
+            lists = enum_lists(schema)
             return if lists.empty?
 
             values = lists.map { |list| cast(list, attribute_type) }.reduce(:&).uniq
             values unless type == :boolean && values.size == 2
+          end
+
+          #: (Hash[untyped, untyped]) -> Array[Array[untyped]]
+          def enum_lists(schema)
+            [fetch(schema, 'enum'), [fetch(schema, 'const')]].grep(Array).map(&:compact).reject(&:empty?)
           end
 
           #: (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]

@@ -34,7 +34,7 @@ module StructuredParams
         #: () { (Symbol, String) -> void } -> void
         def each_finding
           @names.each do |name|
-            if undetermined?(name)
+            if undetermined?(name) && !stricter_than_schema?(name)
               yield :unsupported, "#{keyword(name)} cannot be compared, because the #{VALIDATIONS.fetch(name)} " \
                                   'validation is conditional, allows blank values or is computed at run time'
               next
@@ -57,10 +57,22 @@ module StructuredParams
           minimum_size?(name) && @expected[name] == 1 && !@actual.key?(name) && @validations.presence.nil?
         end
 
+        # A validation that cannot be read only rejects more values, so what the others already
+        # reject is a mismatch in any case.
+        #: (Symbol) -> bool
+        def stricter_than_schema?(name)
+          expected = @expected[name]
+          actual = @actual[name]
+          return false if actual.nil? || implied_by_presence?(name, expected, actual)
+          return @expected.empty? if expected.nil? # an enum may stand for a range, and the other way round
+
+          !same?(name, expected, @validations.tightest(name, [expected, actual]))
+        end
+
         # For integers, +enum: [1, 2, 3]+ and +1..3+ say the same thing.
         #: () -> void
         def drop_equivalent_range
-          return unless @type == :integer && @validations.undetermined.empty?
+          return unless @type == :integer
           return unless range_equals_enum?(@expected, @actual) || range_equals_enum?(@actual, @expected)
 
           @expected = {}

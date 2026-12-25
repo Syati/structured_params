@@ -11,12 +11,11 @@ module StructuredParams
         # The constraints that apply to each schema type, with their OpenAPI keywords.
         KEYWORDS: Hash[Symbol, Hash[Symbol, String]]
 
-        # Every keyword that carries a constraint, including the ones folded into another.
-        ALL_KEYWORDS: Array[String]
-
         # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
         def self.read: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
 
+        # Whether the schema has a constraint of any type. Like +read+, it leaves out the ones
+        # that allow everything.
         # : (Hash[untyped, untyped]) -> bool
         def self.any?: (Hash[untyped, untyped]) -> bool
 
@@ -24,6 +23,9 @@ module StructuredParams
         # allows everything. With both +const+ and +enum+, a value has to satisfy both.
         # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
         private def self.enum: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
+
+        # : (Hash[untyped, untyped]) -> Array[Array[untyped]]
+        private def self.enum_lists: (Hash[untyped, untyped]) -> Array[Array[untyped]]
 
         # : (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]
         private def self.cast: (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]

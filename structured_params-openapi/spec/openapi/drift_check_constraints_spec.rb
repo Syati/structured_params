@@ -132,6 +132,13 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
       expect_match(schema, :integer) { validates_raw :value, inclusion: { in: Set['1'] } }
     end
 
+    it 'reports members that the attribute type cannot cast' do
+      schema = { 'type' => 'number', 'enum' => [1] }
+
+      expect(kinds(schema, :float) { validates :value, inclusion: { in: Set[:one] } }).to eq [:constraint_mismatch]
+      expect(kinds(schema, :float) { validates_raw :value, inclusion: { in: [:one] } }).to eq [:constraint_mismatch]
+    end
+
     it 'reads the keys of a Hash, as inclusion does' do
       expect_match(schema) { validates :value, inclusion: { in: { 'card' => 1, 'bank' => 2 } } }
     end
@@ -282,6 +289,54 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
         .skipped.size).to eq 1
     end
 
+    it 'reports a limit that is stricter than the schema even without the conditional one' do
+      schema = { 'type' => 'string', 'maxLength' => 5 }
+      { 3 => [:constraint_mismatch], 5 => [], 9 => [] }.each do |maximum, expected|
+        result = check(schema) do
+          validates :value, length: { maximum: maximum }
+          validates :value, length: { maximum: 2 }, if: :name
+        end
+
+        expect(result.errors.map(&:kind)).to eq expected
+        expect(result.skipped.size).to eq(expected.empty? ? 1 : 0)
+      end
+    end
+
+    it 'reports other constraints that are stricter without the conditional one' do
+      expect(kinds({ 'type' => 'string', 'enum' => %w[a b] }) do
+        validates :value, inclusion: { in: %w[a] }
+        validates :value, inclusion: { in: %w[b] }, if: :name
+      end).to eq [:constraint_mismatch]
+      expect(kinds({ 'type' => 'integer', 'minimum' => 1 }, :integer) do
+        validates :value, numericality: { greater_than: 4 }
+        validates :value, numericality: { greater_than: 5 }, if: :name
+      end).to eq [:constraint_mismatch]
+      expect(kinds({ 'type' => 'string' }) do
+        validates :value, length: { maximum: 3 }
+        validates :value, length: { maximum: 2 }, if: :name
+      end).to eq [:unexpected_constraint]
+    end
+
+    it 'still treats a list and a range as equal next to a conditional validation' do
+      result = check({ 'type' => 'integer', 'minimum' => 1, 'maximum' => 3 }, :integer) do
+        validates :value, inclusion: { in: [1, 2, 3] }
+        validates :value, inclusion: { in: [1] }, if: :name
+      end
+
+      expect(result).to be_valid
+      expect(result.skipped.size).to eq 1
+    end
+
+    it 'skips a conditional minimum when the other validations only require presence' do
+      result = check({ 'type' => 'string' }) do
+        validates :value, presence: true, length: { minimum: 1 }
+        validates :value, length: { minimum: 3 }, if: :name
+      end
+
+      expect(result).to be_valid
+      expect(result.skipped.size).to eq 1
+    end
+
     it 'skips except_on', if: ActiveModel::VERSION::MAJOR >= 8 do
       result = check({ 'type' => 'string', 'maxLength' => 5 }) do
         validates :value, length: { maximum: 5 }, except_on: :draft
@@ -316,8 +371,16 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
       expect(check(plain) { validates :value, inclusion: { in: %w[a] } }.skipped.size).to eq 1
     end
 
-    it 'does not skip a union for a minimum of 0' do
-      expect_match({ 'anyOf' => [{ 'type' => 'string', 'minLength' => 0 }, { 'type' => 'integer' }] })
+    it 'skips a union only for keywords that restrict something' do
+      union = ->(option) { { 'anyOf' => [option, { 'type' => 'string' }] } }
+
+      [{ 'type' => 'string', 'minLength' => 0 }, { 'type' => 'string', 'enum' => [nil] },
+       { 'type' => 'boolean', 'enum' => [true, false] },
+       { 'type' => 'number', 'exclusiveMinimum' => false }].each { |option| expect_match(union.call(option)) }
+      [{ 'type' => 'boolean', 'enum' => [false] }, { 'type' => 'boolean', 'const' => false },
+       { 'type' => 'number', 'exclusiveMinimum' => 0 }].each do |option|
+        expect(check(union.call(option)).skipped.size).to eq 1
+      end
     end
 
     it 'skips a union of array items only for constraints of the items' do
