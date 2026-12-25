@@ -207,8 +207,8 @@ module StructuredParams
         compare_type(resolve_references(property_schema, path), attribute_type, path)
       end
 
-      # Schemas that compare_property reported or skipped are left out, since their constraints
-      # would only add misleading findings.
+      # Schemas whose type does not match or that cannot be resolved are left out, since their
+      # constraints would only add misleading findings.
       #: (untyped, singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
       def compare_constraints(property_schema, parameter_class, attribute, attribute_type, path)
         return unless OpenAPI.configuration.check_constraints && property_schema.is_a?(Hash)
@@ -220,7 +220,7 @@ module StructuredParams
         return unless type
 
         validations = ValidatorConstraints.new(parameter_class, attribute, type, attribute_type)
-        report_constraints(ConstraintComparison.new(schema, validations, type, attribute_type), path)
+        report_constraints(ConstraintComparison.new(schema, validations), path)
         return unless attribute_type.is_a?(Type::Array)
 
         compare_item_constraints(schema, parameter_class, attribute, attribute_type.item_type, "#{path}[]")
@@ -238,10 +238,10 @@ module StructuredParams
         return if type.nil? || type == :object
 
         validations = ValidatorConstraints.new(parameter_class, attribute, type, item_type, items: true)
-        report_constraints(ConstraintComparison.new(items, validations, type, item_type, items: true), path)
+        report_constraints(ConstraintComparison.new(items, validations), path)
         return if SchemaConstraints.read(items, type, item_type).except(:enum).empty?
 
-        skip(path, 'only enum is compared for array items; no standard validation covers their other constraints')
+        skip(path, 'only enum is compared for array items')
       end
 
       # The schema type when its constraints can be compared with the attribute's validations.

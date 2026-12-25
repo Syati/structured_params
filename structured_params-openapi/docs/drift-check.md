@@ -180,7 +180,7 @@ a missing key and a `nil` value both leave the attribute `nil`, so no validator 
 express "the key exists", and nothing says whether `presence`, `allow_nil` or
 `allow_blank` was intended. The check therefore uses an unconditional
 `validates ..., presence: true` as a stand-in ("unconditional" means none of the `if:`,
-`unless:`, `on:`, `allow_nil:` or `allow_blank:` options).
+`unless:`, `on:`, `except_on:`, `allow_nil:` or `allow_blank:` options).
 
 A required property that the schema allows to be null (`nullable: true`, a `type` array
 including `'null'`, or a `oneOf`/`anyOf` with a `null` option) needs no `presence`, since
@@ -229,19 +229,25 @@ end
 | `constraint_mismatch` | both have it, with different values |
 
 - `validates_raw` is read as well. When several validations apply, the strictest counts.
-- `presence: true` counts as a minimum length of 1, and `> 0` equals `>= 1` for integers.
+- `presence: true` counts as a minimum length of 1, but is not reported when the schema has no
+  `minLength`. For integers, `> 0` equals `>= 1`, and an `enum` of consecutive values equals the range.
   `numericality` checks the input before the cast, so add `only_integer: true` to reject `0.5` as well.
+- A limit that every `enum` value already satisfies may be left out on either side.
 - Strings of only whitespace are not considered: `presence` rejects them and `allow_blank:` lets
   them through at any length, but neither is reported.
 - A check is skipped when its validation depends on `if:`, `unless:`, `on:` or `except_on:`,
-  takes its value from a Proc or a method, or uses `allow_blank:` where a blank value would
-  break the constraint. If the other validations of the attribute already reject more than the
-  schema does, that is still reported.
+  takes its value from a Proc or a method, uses `allow_blank:` where a blank value would break
+  the constraint, or is an `inclusion` with a range of strings or dates or for array elements.
+  If the other validations of the attribute already reject more than the schema does, that is
+  still reported.
 - A constraint enforced in another way, such as a custom `validate` method or `acceptance`,
   cannot be seen and is reported as `missing_constraint`. Accept it with [`ignore_drift`](#ignoring-a-specific-finding).
 - `pattern`, `format`, `multipleOf` and `uniqueItems` are not compared, and are not listed as
-  skipped. The same goes for `comparison` on dates. Constraints inside a `oneOf`/`anyOf`, and
-  those of array items other than `enum`, are skipped.
+  skipped. The same goes for validations that are not in the table, such as `exclusion`,
+  `numericality` with `other_than:`, and `comparison` on strings or dates.
+- Constraints inside a `oneOf`/`anyOf` of several types, and those of array items other than
+  `enum`, are skipped. A `oneOf`/`anyOf` of one type and `null` is compared as usual.
+- A keyword next to a `$ref` replaces the same keyword of the referenced schema.
 - `STRUCTURED_PARAMS_STRICT=1` fails on these skips too, and `ignore_drift` does not apply to
   them.
 
@@ -378,7 +384,8 @@ The current scope deliberately skips:
 
 - `oneOf`/`anyOf` of objects, and multi-entry `allOf`;
 - a `type` array of several non-null types;
-- external references.
+- external references;
+- with `check_constraints`, the cases listed under [Constraints](#constraints).
 
 Recursive schemas are compared once per ancestor chain; the repeated visit is dropped
 silently.

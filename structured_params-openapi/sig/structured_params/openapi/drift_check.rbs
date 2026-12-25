@@ -77,8 +77,8 @@ module StructuredParams
       # : (untyped, ActiveModel::Type::Value, String) -> void
       def compare_property: (untyped, ActiveModel::Type::Value, String) -> void
 
-      # Schemas that compare_property reported or skipped are left out, since their constraints
-      # would only add misleading findings.
+      # Schemas whose type does not match or that cannot be resolved are left out, since their
+      # constraints would only add misleading findings.
       # : (untyped, singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
       def compare_constraints: (untyped, singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
 

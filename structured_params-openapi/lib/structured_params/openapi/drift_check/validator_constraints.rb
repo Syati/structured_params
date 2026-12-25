@@ -7,9 +7,6 @@ module StructuredParams
       # Reads the validations of one attribute into the same form as SchemaConstraints.
       # +validates_raw+ validations are included.
       class ValidatorConstraints
-        # @rbs @type: Symbol
-        # @rbs @items: bool
-        # @rbs @attribute_type: ActiveModel::Type::Value
         # @rbs @validators: Array[[untyped, bool]]
         # @rbs @found: Hash[Symbol, Array[untyped]]
 
@@ -17,7 +14,7 @@ module StructuredParams
         CONDITIONS = %i[if unless on except_on].freeze #: Array[Symbol]
 
         # Constraints that a blank value would violate.
-        REJECTING_BLANK = %i[enum min_length min_items].freeze #: Array[Symbol]
+        REJECTING_BLANK = [:enum, *SchemaConstraints::MINIMUM_SIZES].freeze #: Array[Symbol]
 
         # Options of the numericality and comparison validators: the constraints they set, and
         # whether the limit is exclusive.
@@ -45,8 +42,12 @@ module StructuredParams
           end
         end
 
-        # Constraints whose validation is conditional or computed at run time, so its effect
-        # cannot be read from the class.
+        attr_reader :type #: Symbol
+        attr_reader :attribute_type #: ActiveModel::Type::Value
+        attr_reader :items #: bool
+
+        # Constraints whose validation cannot be read from the class: it is conditional, computed at
+        # run time, lets blank values through or uses a range that cannot be compared.
         attr_reader :undetermined #: Array[Symbol]
 
         # +type+ is the schema type. With +items+, an array attribute is read as its elements:
@@ -89,7 +90,7 @@ module StructuredParams
           when :enum then values.reduce { |left, right| left.select { |value| right.include?(value) } }
           when :minimum then Bounds.lower(values, integer: @type == :integer)
           when :maximum then Bounds.upper(values, integer: @type == :integer)
-          when :min_length, :min_items then values.max
+          when *SchemaConstraints::MINIMUM_SIZES then values.max
           else values.min
           end
         end
@@ -98,6 +99,8 @@ module StructuredParams
 
         #: (untyped, bool) -> void
         def read(validator, raw)
+          return if @items && validator.kind != :inclusion # the others apply to the array itself
+
           case validator.kind
           when :inclusion then read_inclusion(validator, raw)
           when :length then read_length(validator)
@@ -115,7 +118,7 @@ module StructuredParams
           end
         end
 
-        # +inclusion+ looks at the keys of a Hash. A Hash or a Set looks values up with +eql?+, so
+        # +inclusion+ looks at the keys of a Hash. A Hash or a Set looks values up by their hash, so
         # +Set[1.0]+ never includes the integer 1. Members like that are left out, because the
         # comparison uses +==+.
         #: (untyped, bool) -> Array[untyped]
@@ -124,24 +127,15 @@ module StructuredParams
           return values if raw || !(members.is_a?(Hash) || members.is_a?(Set))
 
           values.reject do |value|
-            cast = cast(value)
-            cast == value && !cast.eql?(value)
+            cast = SchemaConstraints.cast_value(value, @attribute_type)
+            cast == value && !Set[value].include?(cast)
           end
-        end
-
-        # Some types raise for a value they do not support, such as a Symbol for +:float+. Such a
-        # value never matches the attribute, so it is kept as it is and shows up as a mismatch.
-        #: (untyped) -> untyped
-        def cast(value)
-          @attribute_type.cast(value)
-        rescue NoMethodError, TypeError, ArgumentError
-          value
         end
 
         # +validates_raw+ compares the input before the cast, so +"1"+ there stands for 1.
         #: (untyped, Array[untyped], bool) -> void
         def add_enum(validator, values, raw)
-          values = values.map { |value| cast(value) } if raw
+          values = values.map { |value| SchemaConstraints.cast_value(value, @attribute_type) } if raw
           add(validator, :enum, values) unless any_boolean?(values)
         end
 
@@ -162,7 +156,9 @@ module StructuredParams
         #: (untyped, Symbol, untyped) -> void
         def add_length(validator, name, value)
           return undetermine(name) unless value.is_a?(Numeric)
-          return if REJECTING_BLANK.include?(name) ? value <= 0 : value == Float::INFINITY # allows every length
+
+          allows_every_size = SchemaConstraints::MINIMUM_SIZES.include?(name) ? value <= 0 : value == Float::INFINITY
+          return if allows_every_size
 
           add(validator, name, value)
         end

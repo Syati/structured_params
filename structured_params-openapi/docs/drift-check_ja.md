@@ -180,7 +180,7 @@ schema の `required` は presence 検証と比較しますが、この対応は
 `nil` の場合も、属性は `nil` になります。そのため「キーが存在する」ことを表現できる
 バリデータはなく、`presence`、`allow_nil`、`allow_blank` のどれが意図なのかも分かりません。
 そこでこのチェックは、無条件の `validates ..., presence: true` を代わりの目安として使います
-(「無条件」とは、`if:`、`unless:`、`on:`、`allow_nil:`、`allow_blank:` のいずれも指定されて
+(「無条件」とは、`if:`、`unless:`、`on:`、`except_on:`、`allow_nil:`、`allow_blank:` のいずれも指定されて
 いないことです)。
 
 schema が null を許す required の property(`nullable: true`、`'null'` を含む `type` 配列、
@@ -230,18 +230,24 @@ end
 | `constraint_mismatch` | 両方にあるが、値が違う |
 
 - `validates_raw` も対象です。複数のバリデーションがある場合は、最も厳しい値で比べます。
-- `presence: true` は最小の長さ 1 とみなします。整数では `> 0` と `>= 1` を同じとみなします。
+- `presence: true` は最小の長さ 1 とみなしますが、schema に `minLength` がなくても報告しません。
+  整数では、`> 0` と `>= 1`、連続する値の `enum` と範囲を、それぞれ同じとみなします。
   `numericality` は型変換前の値を検証するので、`0.5` も拒否するには `only_integer: true` を付けてください。
+- `enum` の値がすべて満たしている上限や下限は、片方に書かれていなくても報告しません。
 - 空白だけの文字列は考慮しません。`presence` は拒否し、`allow_blank:` は長さに関係なく通しますが、どちらも
   報告しません。
 - 次の場合は比較せず skip します。`if:`、`unless:`、`on:`、`except_on:` が付いている場合、
   値を Proc やメソッドで決めている場合、空の値が制約に反するのに `allow_blank:` で通している
-  場合です。ただし、同じ属性のほかのバリデーションだけで schema より厳しくなっていれば、報告します。
+  場合、文字列や日付の範囲、または配列の要素に対する範囲を `inclusion` に渡している場合です。
+  ただし、同じ属性のほかのバリデーションだけで schema より厳しくなっていれば、報告します。
 - 独自の `validate` メソッドや `acceptance` など、ほかの方法で検証している制約は読み取れない
   ため、`missing_constraint` として報告されます。[`ignore_drift`](#特定の検出結果を無視する)で許容してください。
 - `pattern`、`format`、`multipleOf`、`uniqueItems` は比較せず、skip にも表示しません。
-  日付の属性の `comparison` も同じです。`oneOf`/`anyOf` の中の制約と、配列の `items` の `enum` 以外の
-  制約は skip します。
+  `exclusion`、`other_than:` を使う `numericality`、文字列や日付の属性の `comparison` など、
+  表にないバリデーションも同じです。
+- 複数の型を持つ `oneOf`/`anyOf` の中の制約と、配列の `items` の `enum` 以外の制約は skip します。
+  1 つの型と `null` だけの `oneOf`/`anyOf` は、通常どおり比較します。
+- `$ref` の横に書いたキーワードは、参照先の同じキーワードを置き換えます。
 - `STRUCTURED_PARAMS_STRICT=1` では、これらの skip でも失敗します。`ignore_drift` では無視できません。
 
 ## RSpec で使う
@@ -378,6 +384,7 @@ skip も失敗扱いにしたい場合は、`STRUCTURED_PARAMS_STRICT=1` を設�
 - object の `oneOf`/`anyOf`、複数要素の `allOf`
 - null 以外の型を複数持つ `type` 配列
 - 外部参照
+- `check_constraints` を有効にした場合は、[制約](#制約)に挙げたもの
 
 再帰する schema は、祖先の連鎖ごとに 1 回だけ比較され、繰り返しの訪問は黙って打ち切られます。
 

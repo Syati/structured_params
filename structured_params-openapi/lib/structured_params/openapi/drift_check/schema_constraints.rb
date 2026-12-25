@@ -18,15 +18,15 @@ module StructuredParams
           array: { min_items: 'minItems', max_items: 'maxItems' }
         }.freeze #: Hash[Symbol, Hash[Symbol, String]]
 
+        # The constraints that set a minimum length or number of items.
+        MINIMUM_SIZES = %i[min_length min_items].freeze #: Array[Symbol]
+
         class << self
           #: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
           def read(schema, type, attribute_type)
             constraints = {
               enum: enum(schema, type, attribute_type),
-              min_length: positive(fetch(schema, 'minLength')),
-              max_length: fetch(schema, 'maxLength'),
-              min_items: positive(fetch(schema, 'minItems')),
-              max_items: fetch(schema, 'maxItems'),
+              **sizes(schema),
               minimum: Bounds.lower(limits(schema, 'minimum', 'exclusiveMinimum'), integer: type == :integer),
               maximum: Bounds.upper(limits(schema, 'maximum', 'exclusiveMaximum'), integer: type == :integer)
             }
@@ -37,15 +37,29 @@ module StructuredParams
           # that allow everything.
           #: (Hash[untyped, untyped]) -> bool
           def any?(schema)
-            sizes = [positive(fetch(schema, 'minLength')), fetch(schema, 'maxLength'),
-                     positive(fetch(schema, 'minItems')), fetch(schema, 'maxItems')]
             limits = limits(schema, 'minimum', 'exclusiveMinimum') + limits(schema, 'maximum', 'exclusiveMaximum')
             lists = enum_lists(schema).reject { |list| [true, false].difference(list).empty? }
 
-            [sizes.compact, limits, lists].any?(&:any?)
+            [sizes(schema), limits, lists].any?(&:any?)
+          end
+
+          # A Symbol never matches an attribute, and some types raise for a value they do not
+          # support. Such a value is kept as it is, so that it shows up as a mismatch.
+          #: (untyped, ActiveModel::Type::Value) -> untyped
+          def cast_value(value, attribute_type)
+            value.is_a?(Symbol) ? value : attribute_type.cast(value)
+          rescue NoMethodError, TypeError, ArgumentError
+            value
           end
 
           private
+
+          #: (Hash[untyped, untyped]) -> Hash[Symbol, Numeric]
+          def sizes(schema)
+            keywords = { **KEYWORDS.fetch(:string), **KEYWORDS.fetch(:array) }.except(:enum)
+            sizes = keywords.transform_values { |keyword| fetch(schema, keyword) }
+            sizes.select { |name, size| size.is_a?(Numeric) && !(MINIMUM_SIZES.include?(name) && size.zero?) }
+          end
 
           # +null+ only says that the property is nullable, and a boolean enum with both values
           # allows everything. With both +const+ and +enum+, a value has to satisfy both.
@@ -65,7 +79,7 @@ module StructuredParams
 
           #: (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]
           def cast(values, attribute_type)
-            values.map { |value| attribute_type.type == :string ? value.to_s : attribute_type.cast(value) }
+            values.map { |value| attribute_type.type == :string ? value.to_s : cast_value(value, attribute_type) }
           end
 
           # OpenAPI 3.0 writes an exclusive limit as +minimum: 0, exclusiveMinimum: true+, and
@@ -78,11 +92,6 @@ module StructuredParams
             pairs << [limit, exclusive == true] if limit.is_a?(Numeric)
             pairs << [exclusive, true] if exclusive.is_a?(Numeric)
             pairs
-          end
-
-          #: (untyped) -> untyped
-          def positive(value)
-            value unless value == 0 # rubocop:disable Style/NumericPredicate
           end
 
           #: (Hash[untyped, untyped], String) -> untyped

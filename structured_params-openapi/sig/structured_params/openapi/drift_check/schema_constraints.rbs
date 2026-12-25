@@ -11,6 +11,9 @@ module StructuredParams
         # The constraints that apply to each schema type, with their OpenAPI keywords.
         KEYWORDS: Hash[Symbol, Hash[Symbol, String]]
 
+        # The constraints that set a minimum length or number of items.
+        MINIMUM_SIZES: Array[Symbol]
+
         # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
         def self.read: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
 
@@ -18,6 +21,14 @@ module StructuredParams
         # that allow everything.
         # : (Hash[untyped, untyped]) -> bool
         def self.any?: (Hash[untyped, untyped]) -> bool
+
+        # A Symbol never matches an attribute, and some types raise for a value they do not
+        # support. Such a value is kept as it is, so that it shows up as a mismatch.
+        # : (untyped, ActiveModel::Type::Value) -> untyped
+        def self.cast_value: (untyped, ActiveModel::Type::Value) -> untyped
+
+        # : (Hash[untyped, untyped]) -> Hash[Symbol, Numeric]
+        private def self.sizes: (Hash[untyped, untyped]) -> Hash[Symbol, Numeric]
 
         # +null+ only says that the property is nullable, and a boolean enum with both values
         # allows everything. With both +const+ and +enum+, a value has to satisfy both.
@@ -34,9 +45,6 @@ module StructuredParams
         # 3.1 as +exclusiveMinimum: 0+.
         # : (Hash[untyped, untyped], String, String) -> Array[[Numeric, bool]]
         private def self.limits: (Hash[untyped, untyped], String, String) -> Array[[ Numeric, bool ]]
-
-        # : (untyped) -> untyped
-        private def self.positive: (untyped) -> untyped
 
         # : (Hash[untyped, untyped], String) -> untyped
         private def self.fetch: (Hash[untyped, untyped], String) -> untyped
