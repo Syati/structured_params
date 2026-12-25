@@ -30,11 +30,13 @@ module StructuredParams
         }.freeze #: Hash[Symbol, [Array[Symbol], bool]]
 
         class << self
-          # Whether the attribute has a validation that may set a constraint.
-          #: (singleton(StructuredParams::Params), Symbol) -> bool
-          def any?(parameter_class, attribute)
+          # Whether the attribute has a validation that may set a constraint. See +initialize+ for +items+.
+          #: (singleton(StructuredParams::Params), Symbol, ?items: bool) -> bool
+          def any?(parameter_class, attribute, items: false)
             [attribute, :"#{attribute}_before_type_cast"].any? do |name|
               parameter_class._validators.fetch(name, []).any? do |validator|
+                next validator.kind == :inclusion if items
+
                 %i[inclusion length].include?(validator.kind) ||
                   (%i[numericality comparison].include?(validator.kind) &&
                     [*LIMITS.keys, :in].intersect?(validator.options.keys))
@@ -96,9 +98,22 @@ module StructuredParams
           members = validator.options[:in] || validator.options[:within]
           case members
           when Range then numeric? && !@items ? read_range(validator, members) : undetermine(:enum)
-          when Hash then add_enum(validator, members.keys.compact, raw) # +inclusion+ looks at the keys
-          when Enumerable then add_enum(validator, members.to_a.compact, raw)
+          when Enumerable then add_enum(validator, member_values(members, raw), raw)
           else undetermine(:enum)
+          end
+        end
+
+        # +inclusion+ looks at the keys of a Hash. A Hash or a Set looks values up with +eql?+, so
+        # +Set[1.0]+ never includes the integer 1. Members like that are left out, because the
+        # comparison uses +==+.
+        #: (untyped, bool) -> Array[untyped]
+        def member_values(members, raw)
+          values = (members.is_a?(Hash) ? members.keys : members.to_a).compact
+          return values if raw || !(members.is_a?(Hash) || members.is_a?(Set))
+
+          values.reject do |value|
+            cast = @attribute_type.cast(value)
+            cast == value && !cast.eql?(value)
           end
         end
 
@@ -126,7 +141,7 @@ module StructuredParams
         #: (untyped, Symbol, untyped) -> void
         def add_length(validator, name, value)
           return undetermine(name) unless value.is_a?(Numeric)
-          return if value.infinite? || (value.zero? && REJECTING_BLANK.include?(name))
+          return if REJECTING_BLANK.include?(name) ? value <= 0 : value == Float::INFINITY # allows every length
 
           add(validator, name, value)
         end

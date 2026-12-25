@@ -232,7 +232,7 @@ module StructuredParams
         return unless items.is_a?(Hash)
 
         items = without_reporting { resolve_references(items, path) }
-        return skip_union_constraints(items, parameter_class, attribute, path) if union_key(items)
+        return skip_union_constraints(items, parameter_class, attribute, path, items: true) if union_key(items)
 
         type = constraint_type(items, item_type)
         return if type.nil? || type == :object
@@ -253,15 +253,15 @@ module StructuredParams
         type if compatible_types?(type, attribute_type.type)
       end
 
-      #: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String) -> void
-      def skip_union_constraints(schema, parameter_class, attribute, path)
+      #: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String, ?items: bool) -> void
+      def skip_union_constraints(schema, parameter_class, attribute, path, items: false)
         key = union_key(schema)
         options = value_for(schema, key).grep(Hash).map do |option|
           without_reporting { resolve_references(option, path) }
         end
         # An object union is already skipped as a whole.
         return if options.any? { |option| value_for(option, 'properties') }
-        return unless ValidatorConstraints.any?(parameter_class, attribute) ||
+        return unless ValidatorConstraints.any?(parameter_class, attribute, items: items) ||
                       [schema, *options].any? { |option| SchemaConstraints.any?(option) }
 
         skip(path, "constraints of an attribute with #{key} are not compared")

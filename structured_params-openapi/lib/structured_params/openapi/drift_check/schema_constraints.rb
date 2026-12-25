@@ -39,26 +39,28 @@ module StructuredParams
 
           #: (Hash[untyped, untyped]) -> bool
           def any?(schema)
-            ALL_KEYWORDS.any? { |keyword| !fetch(schema, keyword).nil? }
+            ALL_KEYWORDS.any? do |keyword|
+              value = fetch(schema, keyword)
+              !(%w[minLength minItems].include?(keyword) ? positive(value) : value).nil?
+            end
           end
 
           private
 
           # +null+ only says that the property is nullable, and a boolean enum with both values
-          # allows everything.
+          # allows everything. With both +const+ and +enum+, a value has to satisfy both.
           #: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
           def enum(schema, type, attribute_type)
-            const = fetch(schema, 'const')
-            values = const.nil? ? fetch(schema, 'enum') : [const]
-            return unless values.is_a?(Array)
+            lists = [fetch(schema, 'enum'), [fetch(schema, 'const')]].grep(Array).map(&:compact).reject(&:empty?)
+            return if lists.empty?
 
-            values = values.compact.map { |value| cast(value, attribute_type) }.uniq
-            values unless values.empty? || (type == :boolean && values.size == 2)
+            values = lists.map { |list| cast(list, attribute_type) }.reduce(:&).uniq
+            values unless type == :boolean && values.size == 2
           end
 
-          #: (untyped, ActiveModel::Type::Value) -> untyped
-          def cast(value, attribute_type)
-            attribute_type.type == :string ? value.to_s : attribute_type.cast(value)
+          #: (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]
+          def cast(values, attribute_type)
+            values.map { |value| attribute_type.type == :string ? value.to_s : attribute_type.cast(value) }
           end
 
           # OpenAPI 3.0 writes an exclusive limit as +minimum: 0, exclusiveMinimum: true+, and

@@ -230,6 +230,9 @@ end
 
 - `validates_raw` is read as well. When several validations apply, the strictest counts.
 - `presence: true` counts as a minimum length of 1, and `> 0` equals `>= 1` for integers.
+  `numericality` checks the input before the cast, so add `only_integer: true` to reject `0.5` as well.
+- Strings of only whitespace are not considered: `presence` rejects them and `allow_blank:` lets
+  them through at any length, but neither is reported.
 - A check is skipped when its validation depends on `if:`, `unless:`, `on:` or `except_on:`,
   takes its value from a Proc or a method, or uses `allow_blank:` where a blank value would
   break the constraint.

@@ -26,6 +26,7 @@ module StructuredParams
           @validations = validations
           @actual = @validations.to_h
           drop_equivalent_range
+          drop_limits_implied_by_enum
         end
 
         # Yields the kind and message of each finding; the kind is +:unsupported+ for a
@@ -68,11 +69,43 @@ module StructuredParams
 
         #: (Hash[Symbol, untyped], Hash[Symbol, untyped]) -> bool
         def range_equals_enum?(range, enum)
-          return false unless range.keys.sort == %i[maximum minimum] && enum.keys == %i[enum]
+          return false unless range.keys.sort == %i[maximum minimum]
+          return false unless enum.keys - limits_implied_by_enum(enum) == %i[enum]
 
           minimum, maximum = range.values_at(:minimum, :maximum).map(&:first)
-          values = enum.fetch(:enum).uniq
+          values = integers(enum.fetch(:enum))
           values.minmax == [minimum, maximum] && values.size == maximum - minimum + 1
+        end
+
+        # Members that are not integers, such as +1.5+, never match an integer attribute.
+        #: (Array[untyped]) -> Array[Numeric]
+        def integers(values)
+          values.grep(Numeric).select { |value| (value % 1).zero? }.uniq(&:to_i)
+        end
+
+        # A limit that every enum value satisfies adds nothing, so the other side may leave it out.
+        #: () -> void
+        def drop_limits_implied_by_enum
+          [[@expected, @actual], [@actual, @expected]].each do |constraints, others|
+            (limits_implied_by_enum(constraints) - others.keys).each { |name| constraints.delete(name) }
+          end
+        end
+
+        #: (Hash[Symbol, untyped]) -> Array[Symbol]
+        def limits_implied_by_enum(constraints)
+          values = constraints[:enum]
+          return [] unless values&.all?(Numeric)
+
+          (constraints.keys & %i[minimum maximum]).select do |name|
+            values.all? { |value| within?(name, value, *constraints[name]) }
+          end
+        end
+
+        #: (Symbol, untyped, untyped, bool) -> bool
+        def within?(name, value, limit, exclusive)
+          return !exclusive if value == limit
+
+          name == :minimum ? value > limit : value < limit
         end
 
         # +presence+ already rejects +""+ and +[]+, so a minimum of 1 adds nothing on either side.

@@ -90,6 +90,48 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
         .not_to be_empty
     end
 
+    it 'counts only the integers of an inclusion list for a range' do
+      schema = { 'type' => 'integer', 'minimum' => 1, 'maximum' => 3 }
+
+      [[1, 1.5, 3], [1, 'x', 3]].each do |list|
+        expect(kinds(schema, :integer) { validates :value, inclusion: { in: list } }).not_to be_empty
+      end
+    end
+
+    it 'does not ask for limits that the enum already implies' do
+      schema = { 'type' => 'integer', 'enum' => [1, 2, 3], 'minimum' => 1, 'maximum' => 3 }
+
+      expect_match(schema, :integer) { validates :value, inclusion: { in: [1, 2, 3] } }
+      expect_match(schema, :integer) { validates :value, inclusion: { in: 1..3 } }
+      expect_match({ 'type' => 'number', 'enum' => [1, 5] }, :float) do
+        validates :value, inclusion: { in: [1, 5] }, numericality: { greater_than: 0 }
+      end
+      expect(kinds(schema, :integer)).to eq [:missing_constraint]
+      expect(kinds(schema.merge('maximum' => 2), :integer) { validates :value, inclusion: { in: [1, 2, 3] } })
+        .to eq [:missing_constraint]
+      expect(kinds(schema.merge('exclusiveMinimum' => 1, 'type' => 'number'), :float) do
+        validates :value, inclusion: { in: [1, 2, 3] }
+      end).to eq [:missing_constraint]
+    end
+
+    it 'requires both const and enum' do
+      schema = { 'type' => 'integer', 'const' => 1 }
+
+      expect_match(schema.merge('enum' => [1, 2]), :integer) { validates :value, inclusion: { in: [1] } }
+      expect(kinds(schema.merge('enum' => [2, 3]), :integer) { validates :value, inclusion: { in: [1] } })
+        .to eq [:constraint_mismatch]
+    end
+
+    it 'looks up the members of a Set or a Hash by type, as inclusion does' do
+      schema = { 'type' => 'integer', 'enum' => [1] }
+
+      expect_match(schema, :integer) { validates :value, inclusion: { in: [1.0] } }
+      [Set[1.0], { 1.0 => true }].each do |members|
+        expect(kinds(schema, :integer) { validates :value, inclusion: { in: members } }).to eq [:constraint_mismatch]
+      end
+      expect_match(schema, :integer) { validates_raw :value, inclusion: { in: Set['1'] } }
+    end
+
     it 'reads the keys of a Hash, as inclusion does' do
       expect_match(schema) { validates :value, inclusion: { in: { 'card' => 1, 'bank' => 2 } } }
     end
@@ -147,6 +189,12 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
     it 'ignores a minimum of 0' do
       expect_match({ 'type' => 'string', 'minLength' => 0 })
       expect_match({ 'type' => 'string' }) { validates :value, length: { minimum: 0 } }
+    end
+
+    it 'ignores an infinite limit only when it allows every length' do
+      expect_match({ 'type' => 'string' }) { validates :value, length: { maximum: Float::INFINITY } }
+      expect(kinds({ 'type' => 'string' }) { validates :value, length: { minimum: Float::INFINITY } })
+        .to eq [:unexpected_constraint]
     end
   end
 
@@ -266,6 +314,21 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
       plain = { 'anyOf' => [{ 'type' => 'string' }, { 'type' => 'integer' }] }
       expect_match(plain) { validates :value, numericality: true }
       expect(check(plain) { validates :value, inclusion: { in: %w[a] } }.skipped.size).to eq 1
+    end
+
+    it 'does not skip a union for a minimum of 0' do
+      expect_match({ 'anyOf' => [{ 'type' => 'string', 'minLength' => 0 }, { 'type' => 'integer' }] })
+    end
+
+    it 'skips a union of array items only for constraints of the items' do
+      items = { 'anyOf' => [{ 'type' => 'string' }, { 'type' => 'integer' }] }
+      schema = { 'type' => 'array', 'maxItems' => 3, 'items' => items }
+
+      expect_match(schema, :array, value_type: :string) { validates :value, length: { maximum: 3 } }
+      result = check(schema, :array, value_type: :string) do
+        validates :value, length: { maximum: 3 }, inclusion: { in: %w[a] }
+      end
+      expect(result.skipped.map(&:path)).to eq ['value[]']
     end
   end
 

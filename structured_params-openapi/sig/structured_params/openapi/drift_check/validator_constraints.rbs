@@ -26,9 +26,9 @@ module StructuredParams
         # whether the limit is exclusive.
         LIMITS: Hash[Symbol, [ Array[Symbol], bool ]]
 
-        # Whether the attribute has a validation that may set a constraint.
-        # : (singleton(StructuredParams::Params), Symbol) -> bool
-        def self.any?: (singleton(StructuredParams::Params), Symbol) -> bool
+        # Whether the attribute has a validation that may set a constraint. See +initialize+ for +items+.
+        # : (singleton(StructuredParams::Params), Symbol, ?items: bool) -> bool
+        def self.any?: (singleton(StructuredParams::Params), Symbol, ?items: bool) -> bool
 
         # Constraints whose validation is conditional or computed at run time, so its effect
         # cannot be read from the class.
@@ -55,6 +55,12 @@ module StructuredParams
 
         # : (untyped, bool) -> void
         def read_inclusion: (untyped, bool) -> void
+
+        # +inclusion+ looks at the keys of a Hash. A Hash or a Set looks values up with +eql?+, so
+        # +Set[1.0]+ never includes the integer 1. Members like that are left out, because the
+        # comparison uses +==+.
+        # : (untyped, bool) -> Array[untyped]
+        def member_values: (untyped, bool) -> Array[untyped]
 
         # +validates_raw+ compares the input before the cast, so +"1"+ there stands for 1.
         # : (untyped, Array[untyped], bool) -> void

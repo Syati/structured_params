@@ -38,6 +38,20 @@ module StructuredParams
         # : (Hash[Symbol, untyped], Hash[Symbol, untyped]) -> bool
         def range_equals_enum?: (Hash[Symbol, untyped], Hash[Symbol, untyped]) -> bool
 
+        # Members that are not integers, such as +1.5+, never match an integer attribute.
+        # : (Array[untyped]) -> Array[Numeric]
+        def integers: (Array[untyped]) -> Array[Numeric]
+
+        # A limit that every enum value satisfies adds nothing, so the other side may leave it out.
+        # : () -> void
+        def drop_limits_implied_by_enum: () -> void
+
+        # : (Hash[Symbol, untyped]) -> Array[Symbol]
+        def limits_implied_by_enum: (Hash[Symbol, untyped]) -> Array[Symbol]
+
+        # : (Symbol, untyped, untyped, bool) -> bool
+        def within?: (Symbol, untyped, untyped, bool) -> bool
+
         # +presence+ already rejects +""+ and +[]+, so a minimum of 1 adds nothing on either side.
         # : (Symbol, untyped, untyped) -> bool
         def implied_by_presence?: (Symbol, untyped, untyped) -> bool

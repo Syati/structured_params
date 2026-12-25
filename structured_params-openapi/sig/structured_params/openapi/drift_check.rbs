@@ -89,8 +89,8 @@ module StructuredParams
       # : (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
       def constraint_type: (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
 
-      # : (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String) -> void
-      def skip_union_constraints: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String) -> void
+      # : (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String, ?items: bool) -> void
+      def skip_union_constraints: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String, ?items: bool) -> void
 
       # : (ConstraintComparison, String) -> void
       def report_constraints: (ConstraintComparison, String) -> void

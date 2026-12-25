@@ -21,12 +21,12 @@ module StructuredParams
         def self.any?: (Hash[untyped, untyped]) -> bool
 
         # +null+ only says that the property is nullable, and a boolean enum with both values
-        # allows everything.
+        # allows everything. With both +const+ and +enum+, a value has to satisfy both.
         # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
         private def self.enum: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
 
-        # : (untyped, ActiveModel::Type::Value) -> untyped
-        private def self.cast: (untyped, ActiveModel::Type::Value) -> untyped
+        # : (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]
+        private def self.cast: (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]
 
         # OpenAPI 3.0 writes an exclusive limit as +minimum: 0, exclusiveMinimum: true+, and
         # 3.1 as +exclusiveMinimum: 0+.
