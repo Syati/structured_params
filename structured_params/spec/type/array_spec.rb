@@ -155,7 +155,11 @@ RSpec.describe StructuredParams::Type::Array do
         [
           [%w[item1 item2 item3], %w[item1 item2 item3]],
           [[1, 'two', 3.0], ['1', 'two', '3.0']],
-          [{ '0' => 'a' }, [{ '0' => 'a' }.to_s]]
+          [[nil, 'a'], [nil, 'a']],
+          [{ '0' => 'a' }, nil],
+          ['a', nil],
+          [['a', { b: 1 }], nil],
+          [[['a']], nil]
         ]
       end
       with_them do

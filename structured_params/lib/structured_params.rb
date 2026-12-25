@@ -14,6 +14,7 @@ require_relative 'structured_params/attribute_methods'
 require_relative 'structured_params/validations'
 require_relative 'structured_params/i18n'
 require_relative 'structured_params/form_object'
+require_relative 'structured_params/dropped_values'
 
 # types (load first for module definition)
 require_relative 'structured_params/type/object'

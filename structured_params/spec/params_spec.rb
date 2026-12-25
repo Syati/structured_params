@@ -230,22 +230,193 @@ RSpec.describe StructuredParams::Params do
         end
       end
 
-      # Strong Parameters drops these before casting, so there is nothing left to report
       context 'when Strong Parameters drops them' do
-        let(:params) { ActionController::Parameters.new(address: 'x', hobbies: ['x', { name: 'a' }], tags: 'x') }
+        let(:company_class) do
+          Class.new(described_class) do
+            def self.name = 'CompanyParameter'
 
-        it 'does not add an invalid error' do
-          user_param.valid?
-          expect(user_param.errors.attribute_names.grep(/address|hobbies\.1|tags/)).to be_empty
-          expect(user_param.attributes).to include('address' => nil, 'tags' => nil)
+            attribute :user, :object, value_class: UserParameter
+            attribute :users, :array, value_class: UserParameter
+          end
+        end
+
+        where(:case_name, :input, :error_key) do
+          [
+            ['string for object', { user: 'x' }, :user],
+            ['false for object', { user: false }, :user],
+            ['indexed hash of strings for object', { user: { '0' => 'x' } }, :user],
+            ['string for array', { users: 'x' }, :users],
+            ['string element', { users: ['x'] }, :'users.0'],
+            ['nil element', { users: [nil] }, :'users.0'],
+            ['array element', { users: [[{ name: 'a' }]] }, :'users.0'],
+            ['string element after a hash', { users: [{ name: 'a' }, 'x'] }, :'users.1'],
+            ['string in an indexed hash', { users: { '0' => { name: 'a' }, '1' => 'x' } }, :'users.1'],
+            ['string for object in an object', { user: { address: 'x' } }, :'user.address'],
+            ['string element in an object', { user: { hobbies: ['x'] } }, :'user.hobbies.0'],
+            ['string for primitive array', { user: { tags: 'x' } }, :'user.tags'],
+            ['hash for primitive array', { user: { tags: { a: 'x' } } }, :'user.tags'],
+            ['hash in a primitive array', { user: { tags: ['x', { a: 1 }] } }, :'user.tags'],
+            ['array in a primitive array', { user: { tags: [['x']] } }, :'user.tags'],
+            ['string for object in a single hash for an array', { users: { address: 'x' } }, :'users.0.address'],
+            ['string for object in an array', { users: ['x', { address: 'x' }] }, :'users.1.address'],
+            ['string for object in an indexed hash', { users: { '3' => { address: 'x' } } }, :'users.0.address']
+          ]
+        end
+        with_them do
+          it 'adds the same invalid error as for a Hash' do
+            [ActionController::Parameters.new(input), input.deep_stringify_keys].each do |params|
+              company = company_class.new(params)
+              expect(company).not_to be_valid
+              expect(company.errors[error_key]).to eq(['is invalid'])
+            end
+          end
+        end
+
+        it 'reports them in form params' do
+          form_class = Class.new(described_class) do
+            def self.name = 'SignupForm'
+
+            attribute :address, :object, value_class: AddressParameter
+          end
+          form = form_class.new(ActionController::Parameters.new(signup: { address: 'x' }))
+
+          expect(form).not_to be_valid
+          expect(form.errors[:address]).to eq(['is invalid'])
+        end
+
+        it 'ignores empty strings in arrays of objects, which forms send for an empty selection' do
+          user_param = UserParameter.new(ActionController::Parameters.new(hobbies: ['', { name: 'a' }]))
           expect(user_param.hobbies.map(&:name)).to eq(['a'])
         end
 
-        it 'leaves them out of the permitted keys' do
-          expect(UserParameter.permit(params, require: false).keys).to eq(['hobbies'])
+        context 'with an overridden permit_attribute_names' do
+          let(:filters) { [] }
+          let(:user_class) do
+            list = filters
+            Class.new(UserParameter) do
+              define_singleton_method(:name) { 'UserParameter' }
+              define_singleton_method(:permit_attribute_names) { list }
+            end
+          end
+
+          where(:case_name, :filters, :input, :attributes) do
+            [
+              ['valid values left out', [:name],
+               { name: 'a', address: { city: 'a' }, hobbies: [{ name: 'a' }], tags: ['a'] }, { 'name' => 'a' }],
+              ['values of the wrong type left out', [:name],
+               { name: 'a', address: 'x', hobbies: ['x'], tags: 'x' }, { 'name' => 'a' }],
+              ['lists that do not describe objects', [{ address: [], hobbies: [] }],
+               { address: { city: 'a' }, hobbies: [{ name: 'a' }] }, {}],
+              ['object narrowed', [{ address: [:city] }],
+               { address: { city: 'a', prefecture: 'b' } }, { 'address' => { 'city' => 'a' } }],
+              ['array narrowed', [{ hobbies: [:name] }],
+               { hobbies: [{ name: 'a', level: 3 }] }, { 'hobbies' => [{ 'name' => 'a' }] }],
+              ['indexed hash narrowed', [{ hobbies: [:name] }],
+               { hobbies: { '0' => { name: 'a', level: 3 } } }, { 'hobbies' => [{ 'name' => 'a' }] }]
+            ]
+          end
+          with_them do
+            it 'does not put back or report what the list leaves out' do
+              user_param = user_class.new(ActionController::Parameters.new(input))
+              user_param.valid?
+
+              compacted = user_param.attributes(compact_mode: :nil_only)
+              expect(compacted).to eq(attributes)
+              expect(user_param.errors.attribute_names).not_to include(:address, :hobbies, :'hobbies.0', :tags)
+            end
+          end
+
+          it 'does not report what a nested list leaves out' do
+            company_class.define_singleton_method(:permit_attribute_names) { [{ user: [:name] }, { users: [:name] }] }
+            attributes = { name: 'a', address: 'x', tags: 'x' }
+            company = company_class.new(ActionController::Parameters.new(user: attributes, users: [attributes]))
+            company.valid?
+
+            expect(company.errors.attribute_names.grep(/address|tags/)).to be_empty
+          end
+
+          it 'accepts a Hash or a Symbol as a nested list' do
+            company_class.define_singleton_method(:permit_attribute_names) { [{ user: { address: :city } }] }
+            wrong = company_class.new(ActionController::Parameters.new(user: { address: 'x' }))
+            wrong.valid?
+            valid = company_class.new(ActionController::Parameters.new(user: { address: { city: 'a' } }))
+
+            expect(wrong.errors[:'user.address']).to eq(['is invalid'])
+            expect(valid.user.address.city).to eq('a')
+          end
+
+          it 'keeps the filtered value of a plain attribute' do
+            company_class.attribute :meta
+            company_class.define_singleton_method(:permit_attribute_names) { [{ meta: [:a] }] }
+            company = company_class.new(ActionController::Parameters.new(meta: { a: 1, admin: true }))
+
+            expect(company.meta).to eq('a' => 1)
+          end
         end
 
-        it 'keeps null for plain attributes only' do
+        context 'with an overridden permit' do
+          let(:params) do
+            ActionController::Parameters.new(address: 'x', tags: 'x',
+                                             hobbies: [{ name: 'a', level: 1 }, 'x', { name: 'b', level: 2 }])
+          end
+          let(:user_class) do
+            Class.new(UserParameter) do
+              def self.name = 'UserParameter'
+
+              def self.permit(params, require: true)
+                super.tap { |permitted| permitted[:hobbies] = permitted[:hobbies].reverse }
+              end
+            end
+          end
+
+          it 'uses its result as is' do
+            user_param = user_class.new(params)
+            user_param.valid?
+
+            expect(user_param.hobbies.map(&:name)).to eq(%w[b a])
+            expect(user_param.errors.attribute_names.grep(/\A(address|tags|hobbies\.2)/)).to be_empty
+          end
+
+          it 'uses its result as is in a subclass' do
+            user_param = Class.new(user_class).new(params)
+            user_param.valid?
+
+            expect(user_param.errors.attribute_names.grep(/\A(address|tags)/)).to be_empty
+          end
+        end
+
+        it 'does not raise for numeric keys mixed with attribute names' do
+          mixed = { '0' => { name: 'a' }, address: 'x', tags: 'x' }
+          company = company_class.new(ActionController::Parameters.new(user: mixed, users: mixed))
+
+          expect(company).not_to be_valid
+          expect(company.errors[:user]).to eq(['is invalid'])
+          expect(company.users.map(&:name)).to eq(['a'])
+        end
+
+        it 'does not report a blank string for a plain attribute' do
+          user_param = UserParameter.new(ActionController::Parameters.new(age: ''))
+          user_param.valid?
+          expect(user_param.errors.of_kind?(:age, :invalid)).to be(false)
+        end
+
+        it 'does not report plain attributes' do
+          user_param = UserParameter.new(ActionController::Parameters.new(name: { a: 1 }))
+          user_param.valid?
+          expect(user_param.errors.of_kind?(:name, :invalid)).to be(false)
+          expect(user_param.name).to be_nil
+        end
+
+        it 'accepts primitive arrays, including the blank string of an empty selection' do
+          [[], [''], ['a']].each do |tags|
+            user_param = UserParameter.new(ActionController::Parameters.new(tags: tags))
+            user_param.valid?
+            expect(user_param.errors[:tags]).to be_empty
+            expect(user_param.tags).to eq(tags)
+          end
+        end
+
+        it 'keeps null for plain attributes only in the permitted keys' do
           params = ActionController::Parameters.new(name: nil, address: nil, tags: nil)
           expect(UserParameter.permit(params, require: false).keys).to eq(['name'])
         end

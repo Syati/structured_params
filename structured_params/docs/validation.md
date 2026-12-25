@@ -111,8 +111,15 @@ user_params.errors[:address]       # => ["is invalid", "can't be blank"]
 user_params.errors[:"hobbies.0"]   # => ["is invalid"]
 ```
 
-Array elements can therefore be `nil` in your own validations. Use `hobbies&.compact` when calling methods on them.
+Elements of an array of objects can therefore be `nil` in your own validations. Use `hobbies&.compact` when calling methods on them.
 
-With `ActionController::Parameters`, Strong Parameters drops scalars given for a nested attribute (`address: "x"`) and non-object array elements (`hobbies: [nil]`) before casting. No `:invalid` error is added for them, and the remaining elements are renumbered. To reject `address: "x"` as well, add `validates :address, presence: true`.
+A primitive array (`value_type`) accepts only an array of scalars or `nil`. Anything else, such as `tags: "x"` or `tags: ["a", { b: 1 }]`, makes the whole attribute `nil` with an `:invalid` error.
+
+The same errors are added for `ActionController::Parameters`, with these differences:
+
+- Empty strings in an array of objects (`hobbies: [""]`) are ignored, because Rails forms send them for an empty selection.
+- A Hash or an array given for a plain attribute (`name: { a: 1 }`) is dropped by Strong Parameters. The attribute is treated as not sent: it is `nil` (or its `default:`), and no `:invalid` error is added.
+- If you call `permit` yourself and pass the result to `new`, or override `permit` in the class, the dropped values are gone and cannot be reported.
+- With `action_on_unpermitted_parameters = :raise`, Rails raises when it drops a whole attribute, such as `address: "x"`, before it can be reported. Elements dropped from an array, such as `hobbies: ["x"]`, are still reported.
 
 Passing something other than a Hash or `ActionController::Parameters` directly to `UserParams.new` still raises `ArgumentError`. A plain Hash with unknown keys for a nested attribute still raises `ActiveModel::UnknownAttributeError` when the attribute is first read or validated.

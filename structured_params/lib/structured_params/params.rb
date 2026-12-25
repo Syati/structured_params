@@ -270,25 +270,46 @@ module StructuredParams
 
     #: (ActionController::Parameters) -> Hash[untyped, untyped]
     def process_action_controller_parameters(params)
-      self.class.permit(params, require: require_nested_parameters?(params)).to_h
+      nested = require_nested_parameters?(params)
+      permitted = self.class.permit(params, require: nested).to_h
+      # What an overridden permit changed is unknown, so its result is used as is
+      return permitted unless self.class.method(:permit).owner == Params.singleton_class
+
+      source = nested ? params.require(self.class.model_name.param_key) : params
+      DroppedValues.restore(self.class, source, permitted, self.class.permit_attribute_names)
     end
 
     # Execute structured parameter validation
     #: () -> void
     def validate_structured_parameters
+      validate_primitive_arrays
+
       self.class.structured_attributes.each_key do |name|
         value = attribute(name)
 
         case value
-        when nil
-          # Casting returns nil for a value of the wrong type
-          errors.add(name.to_sym, :invalid) unless @attributes[name.to_s].value_before_type_cast.nil?
+        when nil then validate_castable(name)
         when Array
           validate_structured_array(name, value)
         else
           validate_structured_object(name, value)
         end
       end
+    end
+
+    #: () -> void
+    def validate_primitive_arrays
+      self.class.attribute_types.each do |name, type|
+        next unless type.is_a?(Type::Array) && !type.item_type_is_structured_params_object?
+
+        validate_castable(name) if attribute(name).nil?
+      end
+    end
+
+    # Casting returns nil for an object or array of the wrong type
+    #: (String | Symbol) -> void
+    def validate_castable(name)
+      errors.add(name.to_sym, :invalid) unless @attributes[name.to_s].value_before_type_cast.nil?
     end
 
     # Validate structured arrays

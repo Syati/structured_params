@@ -35,6 +35,8 @@ end
 user_params = UserParams.new(UserParams.permit(params, require: false))
 ```
 
+`permit` を明示的に呼ぶと、オブジェクトや配列の属性から Strong Parameters が取り除く型の違う値（`address: "x"` など）は、エラーになりません。`UserParams.new(params)` なら [`:invalid` エラーになります](https://structured-params.docs7.io/ja/validation#型の違う値)。
+
 ## フォームオブジェクト
 
 Web フォームでは、`params` をそのままフォームオブジェクトに渡します。`Form` で終わるクラスは、`params[:user_registration]` のようなネストしたキーを自動で解決します。

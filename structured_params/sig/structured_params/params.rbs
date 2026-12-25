@@ -166,6 +166,13 @@ module StructuredParams
     # : () -> void
     def validate_structured_parameters: () -> void
 
+    # : () -> void
+    def validate_primitive_arrays: () -> void
+
+    # Casting returns nil for an object or array of the wrong type
+    # : (String | Symbol) -> void
+    def validate_castable: (String | Symbol) -> void
+
     # Validate structured arrays
     # : (Symbol, Array[untyped]) -> void
     def validate_structured_array: (Symbol, Array[untyped]) -> void
