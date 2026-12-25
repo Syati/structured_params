@@ -92,14 +92,14 @@ This command will:
 ### Strong Parameters
 
 - For API usage: Use simple `UserParams.new(params)` 
-- For Form Objects: Use `UserForm.new(UserForm.permit(params))`
-- `permit` method is available but not required for API usage
+- For Form Objects: Use `UserForm.new(params)`
+- `permit` method is available but not required. Values of the wrong type for objects and arrays are then dropped without an error
 
 ### Form Objects
 
 This gem supports both Strong Parameters validation and Form Object pattern:
 
-- Form Objects should use `permit(params)` to handle `require` + `permit`
+- `UserForm.new(params)` handles `require` + `permit`
 - `model_name` automatically removes "Parameters", "Parameter", or "Form" suffix
 - Provides `persisted?`, `to_key`, `to_model` for Rails form helpers integration
 

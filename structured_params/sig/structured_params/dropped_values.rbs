@@ -6,20 +6,30 @@ module StructuredParams
   # into the permitted Hash. They cannot be cast, so they become nil and Params#valid? adds
   # an :invalid error, as for a plain Hash.
   #
-  # Hashes that were not permitted are never put back into an object. Blank strings in arrays are
-  # still dropped: Rails forms send them for an empty selection.
+  # Only attributes in the permit list are restored, and hashes that were not permitted are never
+  # put back into an object. Empty strings in arrays of objects are still dropped: Rails forms
+  # send them for an empty selection.
   module DroppedValues
-    # : (singleton(Params), ActionController::Parameters, Hash[untyped, untyped]) -> Hash[untyped, untyped]
-    def self.restore: (singleton(Params), ActionController::Parameters, Hash[untyped, untyped]) -> Hash[untyped, untyped]
+    # +filters+ is the permit list that +permitted+ was built with
+    # : (singleton(Params), ActionController::Parameters, Hash[untyped, untyped], untyped) -> Hash[untyped, untyped]
+    def self.restore: (singleton(Params), ActionController::Parameters, Hash[untyped, untyped], untyped) -> Hash[untyped, untyped]
 
-    # : (untyped, untyped, untyped) -> untyped
-    private def self.restore_value: (untyped, untyped, untyped) -> untyped
+    # The entries of a permit list that are objects or arrays, e.g. { "address" => [:city], "tags" => [] }
+    # : (untyped) -> Hash[String, untyped]
+    private def self.nested_filters: (untyped) -> Hash[String, untyped]
 
-    # : (untyped, untyped, untyped) -> untyped
-    private def self.restore_object: (untyped, untyped, untyped) -> untyped
+    # : (untyped, untyped, untyped, untyped) -> untyped
+    private def self.restore_value: (untyped, untyped, untyped, untyped) -> untyped
 
-    # Strong Parameters keeps the hashes in order, so they are matched by position
-    # : (untyped, ::Array[untyped], untyped) -> ::Array[untyped]
-    private def self.restore_elements: (untyped, ::Array[untyped], untyped) -> ::Array[untyped]
+    # : (untyped, untyped, untyped, untyped) -> untyped
+    private def self.restore_array: (untyped, untyped, untyped, untyped) -> untyped
+
+    # : (untyped, untyped, untyped, untyped) -> untyped
+    private def self.restore_object: (untyped, untyped, untyped, untyped) -> untyped
+
+    # Strong Parameters keeps the hashes in order, so they are matched by position.
+    # If their number differs, an overridden permit changed them, and its result is used as is.
+    # : (untyped, ::Array[untyped], untyped, untyped) -> untyped
+    private def self.restore_elements: (untyped, ::Array[untyped], untyped, untyped) -> untyped
   end
 end

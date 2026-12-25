@@ -257,6 +257,7 @@ RSpec.describe StructuredParams::Params do
             ['hash for primitive array', { user: { tags: { a: 'x' } } }, :'user.tags'],
             ['hash in a primitive array', { user: { tags: ['x', { a: 1 }] } }, :'user.tags'],
             ['array in a primitive array', { user: { tags: [['x']] } }, :'user.tags'],
+            ['string for object in a single hash for an array', { users: { address: 'x' } }, :'users.0.address'],
             ['string for object in an array', { users: ['x', { address: 'x' }] }, :'users.1.address'],
             ['string for object in an indexed hash', { users: { '3' => { address: 'x' } } }, :'users.0.address']
           ]
@@ -283,27 +284,92 @@ RSpec.describe StructuredParams::Params do
           expect(form.errors[:address]).to eq(['is invalid'])
         end
 
-        it 'ignores blank strings in arrays, which forms send for an empty selection' do
+        it 'ignores empty strings in arrays of objects, which forms send for an empty selection' do
           user_param = UserParameter.new(ActionController::Parameters.new(hobbies: ['', { name: 'a' }]))
           expect(user_param.hobbies.map(&:name)).to eq(['a'])
         end
 
-        it 'does not put unpermitted keys back' do
-          input = { address: { city: 'a', admin: true }, hobbies: ['x', { name: 'a', admin: true }] }
-          user_param = UserParameter.new(ActionController::Parameters.new(input))
+        context 'with an overridden permit_attribute_names' do
+          let(:filters) { [] }
+          let(:user_class) do
+            list = filters
+            Class.new(UserParameter) do
+              define_singleton_method(:name) { 'UserParameter' }
+              define_singleton_method(:permit_attribute_names) { list }
+            end
+          end
 
-          expect(user_param.address.city).to eq('a')
-          expect(user_param.hobbies.last.name).to eq('a')
+          where(:case_name, :filters, :input, :attributes) do
+            [
+              ['valid values left out', [:name],
+               { name: 'a', address: { city: 'a' }, hobbies: [{ name: 'a' }], tags: ['a'] }, { 'name' => 'a' }],
+              ['values of the wrong type left out', [:name],
+               { name: 'a', address: 'x', hobbies: ['x'], tags: 'x' }, { 'name' => 'a' }],
+              ['object narrowed', [{ address: [:city] }],
+               { address: { city: 'a', prefecture: 'b' } }, { 'address' => { 'city' => 'a' } }],
+              ['array narrowed', [{ hobbies: [:name] }],
+               { hobbies: [{ name: 'a', level: 3 }] }, { 'hobbies' => [{ 'name' => 'a' }] }],
+              ['indexed hash narrowed', [{ hobbies: [:name] }],
+               { hobbies: { '0' => { name: 'a', level: 3 } } }, { 'hobbies' => [{ 'name' => 'a' }] }]
+            ]
+          end
+          with_them do
+            it 'does not put back or report what the list leaves out' do
+              user_param = user_class.new(ActionController::Parameters.new(input))
+              user_param.valid?
+
+              compacted = user_param.attributes(compact_mode: :nil_only)
+              expect(compacted).to eq(attributes)
+              expect(user_param.errors.attribute_names).not_to include(:address, :hobbies, :'hobbies.0', :tags)
+            end
+          end
+
+          it 'does not raise for an object left out whose class has nested attributes' do
+            company_class.define_singleton_method(:permit_attribute_names) { [:title] }
+            input = { user: { address: { city: 'a' }, tags: ['x'] } }
+
+            expect(company_class.new(ActionController::Parameters.new(input)).user).to be_nil
+          end
         end
 
-        it 'does not put back valid values left out by an overridden permit_attribute_names' do
+        it 'does not put back what an overridden permit removes' do
+          company_class.define_singleton_method(:permit) do |params, require: true|
+            super(params, require: require).except(:user, :tags)
+          end
+          company_class.attribute :tags, :array, value_type: :string
+          input = { user: { address: { city: 'a' }, tags: ['x'] }, tags: ['a'] }
+          company = company_class.new(ActionController::Parameters.new(input))
+
+          expect(company).to be_valid
+          expect(company.attributes.compact).to be_empty
+        end
+
+        it 'uses the result of an overridden permit that removes elements' do
           user_class = Class.new(UserParameter) do
             def self.name = 'UserParameter'
-            def self.permit_attribute_names = [:name]
-          end
-          input = { name: 'a', address: { city: 'a' }, hobbies: [{ name: 'a' }], tags: ['a'] }
 
-          expect(user_class.new(ActionController::Parameters.new(input)).attributes.compact.keys).to eq(['name'])
+            def self.permit(params, require: true)
+              super.tap { |permitted| permitted[:hobbies].reject! { |hobby| hobby[:name].blank? } }
+            end
+          end
+          user_param = user_class.new(ActionController::Parameters.new(hobbies: [{ name: '' }, { name: 'b' }]))
+
+          expect(user_param.hobbies.map(&:name)).to eq(['b'])
+        end
+
+        it 'does not raise for numeric keys mixed with attribute names' do
+          mixed = { '0' => { name: 'a' }, address: 'x', tags: 'x' }
+          company = company_class.new(ActionController::Parameters.new(user: mixed, users: mixed))
+
+          expect(company).not_to be_valid
+          expect(company.errors[:user]).to eq(['is invalid'])
+          expect(company.users.map(&:name)).to eq(['a'])
+        end
+
+        it 'does not report a blank string for a plain attribute' do
+          user_param = UserParameter.new(ActionController::Parameters.new(age: ''))
+          user_param.valid?
+          expect(user_param.errors.of_kind?(:age, :invalid)).to be(false)
         end
 
         it 'does not report plain attributes' do

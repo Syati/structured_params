@@ -35,6 +35,8 @@ If you prefer to be explicit, use `permit` with `require: false`:
 user_params = UserParams.new(UserParams.permit(params, require: false))
 ```
 
+With an explicit `permit`, values of the wrong type for objects and arrays are dropped without an error, while `UserParams.new(params)` [reports them as `:invalid`](https://structured-params.docs7.io/validation#values-of-the-wrong-type).
+
 ## Form Objects
 
 For web forms, pass `params` directly to the form object. `Form` classes automatically resolve nested parameter keys such as `params[:user_registration]`.

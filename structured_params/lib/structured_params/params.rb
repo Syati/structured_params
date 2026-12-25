@@ -272,7 +272,7 @@ module StructuredParams
       nested = require_nested_parameters?(params)
       permitted = self.class.permit(params, require: nested).to_h
       source = nested ? params.require(self.class.model_name.param_key) : params
-      DroppedValues.restore(self.class, source, permitted)
+      DroppedValues.restore(self.class, source, permitted, self.class.permit_attribute_names)
     end
 
     # Execute structured parameter validation
