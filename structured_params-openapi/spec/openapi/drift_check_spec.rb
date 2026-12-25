@@ -393,7 +393,8 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
       end
     end
 
-    [{ if: -> { true } }, { on: :create }, { allow_nil: true }, { allow_blank: true }].each do |options|
+    [{ if: -> { true } }, { on: :create }, { allow_nil: true }, { allow_blank: true },
+     *([{ except_on: :draft }] if ActiveModel::VERSION::MAJOR >= 8)].each do |options|
       it "does not treat a presence validator with #{options.keys.first}: as unconditional" do
         conditional = Class.new(StructuredParams::Params) do
           attribute :name, :string

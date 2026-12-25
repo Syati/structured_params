@@ -1,0 +1,100 @@
+# Generated from lib/structured_params/openapi/drift_check/constraint_comparison.rb with RBS::Inline
+
+module StructuredParams
+  module OpenAPI
+    class DriftCheck
+      # Compares the constraints of one property schema with the validations of its attribute.
+      class ConstraintComparison
+        @validations: ValidatorConstraints
+
+        @actual: Hash[Symbol, untyped]
+
+        @expected: Hash[Symbol, untyped]
+
+        @names: Array[Symbol]
+
+        @type: Symbol
+
+        VALIDATIONS: Hash[Symbol, String]
+
+        LIMITS: Array[Symbol]
+
+        # : (Hash[untyped, untyped], ValidatorConstraints) -> void
+        def initialize: (Hash[untyped, untyped], ValidatorConstraints) -> void
+
+        # Yields the kind and message of each finding; the kind is +:unsupported+ for a
+        # constraint that cannot be compared.
+        # : () { (Symbol, String) -> void } -> void
+        def each_finding: () { (Symbol, String) -> void } -> void
+
+        private
+
+        # : (Symbol) -> bool
+        def undetermined?: (Symbol) -> bool
+
+        # An +inclusion+ that cannot be read may be the range that the schema writes as limits, and
+        # for integers, limits that cannot be read may be the schema's enum.
+        # : (Symbol) -> bool
+        def other_form_undetermined?: (Symbol) -> bool
+
+        # A validation that cannot be read only rejects more values, so what the others already
+        # reject is a mismatch in any case.
+        # : (Symbol) -> bool
+        def stricter_than_schema?: (Symbol) -> bool
+
+        # For integers, +enum: [1, 2, 3]+ and +1..3+ say the same thing, as do +const: 5+ and
+        # +equal_to: 5+ for any number.
+        # : () -> void
+        def drop_equivalent_range: () -> void
+
+        # : (Hash[Symbol, untyped], Hash[Symbol, untyped]) -> bool
+        def range_equals_enum?: (Hash[Symbol, untyped], Hash[Symbol, untyped]) -> bool
+
+        # : (Array[untyped], [untyped, bool], [untyped, bool]) -> bool
+        def same_values?: (Array[untyped], [ untyped, bool ], [ untyped, bool ]) -> bool
+
+        # The integers among +values+ as a range, unless some are missing in between. Members that
+        # are not integers, such as +1.5+, never match an integer attribute.
+        # : (Array[untyped]) -> Range[Integer]?
+        def integers: (Array[untyped]) -> Range[Integer]?
+
+        # A limit that every value of either enum satisfies adds nothing, so the other side may
+        # leave it out. A difference between the enums is reported on its own.
+        # : () -> void
+        def drop_limits_implied_by_enum: () -> void
+
+        # : (Array[untyped], Hash[Symbol, untyped]) -> Array[Symbol]
+        def limits_implied_by: (Array[untyped], Hash[Symbol, untyped]) -> Array[Symbol]
+
+        # : (Symbol, untyped, untyped) -> bool
+        def within?: (Symbol, untyped, untyped) -> bool
+
+        # : (Symbol, untyped, untyped, bool) -> bool
+        def within_bound?: (Symbol, untyped, untyped, bool) -> bool
+
+        # +presence+ already rejects +""+ and +[]+, so a minimum of 1 adds nothing on either side.
+        # : (Symbol) -> bool
+        def implied_by_presence?: (Symbol) -> bool
+
+        # : (Symbol) -> bool
+        def minimum_size?: (Symbol) -> bool
+
+        # : (Symbol, untyped, untyped) -> [Symbol, String]?
+        def compare: (Symbol, untyped, untyped) -> [ Symbol, String ]?
+
+        # Enum values are compared with +==+, as +inclusion+ does, and regardless of their order.
+        # : (Symbol, untyped, untyped) -> bool
+        def same?: (Symbol, untyped, untyped) -> bool
+
+        # : (Symbol) -> String
+        def keyword: (Symbol) -> String
+
+        # : (Symbol, untyped) -> String
+        def format_value: (Symbol, untyped) -> String
+
+        # : (Symbol, untyped, bool) -> String
+        def format_limit: (Symbol, untyped, bool) -> String
+      end
+    end
+  end
+end

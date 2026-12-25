@@ -17,6 +17,7 @@ classes, so a change on one side cannot silently diverge from the other.
   - [Scalar types](#scalar-types)
   - [Attributes and required properties](#attributes-and-required-properties)
   - [Property names](#property-names)
+  - [Constraints](#constraints)
 - [Using it in RSpec](#using-it-in-rspec)
 - [Ignoring a specific finding](#ignoring-a-specific-finding)
 - [Rake task and Registry](#rake-task-and-registry)
@@ -179,7 +180,7 @@ a missing key and a `nil` value both leave the attribute `nil`, so no validator 
 express "the key exists", and nothing says whether `presence`, `allow_nil` or
 `allow_blank` was intended. The check therefore uses an unconditional
 `validates ..., presence: true` as a stand-in ("unconditional" means none of the `if:`,
-`unless:`, `on:`, `allow_nil:` or `allow_blank:` options).
+`unless:`, `on:`, `except_on:`, `allow_nil:` or `allow_blank:` options).
 
 A required property that the schema allows to be null (`nullable: true`, a `type` array
 including `'null'`, or a `oneOf`/`anyOf` with a `null` option) needs no `presence`, since
@@ -202,6 +203,53 @@ StructuredParams::OpenAPI::DriftCheck.call(
   property_names: { user_id: 'userId' }
 )
 ```
+
+### Constraints
+
+Constraints such as `enum` are not compared by default. Turn the comparison on with:
+
+```ruby
+StructuredParams::OpenAPI.configure do |config|
+  config.check_constraints = true
+end
+```
+
+| Schema | Validation |
+|--------|------------|
+| `enum`, `const` | `inclusion` |
+| `minLength`, `maxLength` | `length` |
+| `minItems`, `maxItems` | `length` of the array attribute |
+| `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` | `numericality`, `comparison`, or `inclusion` with a range |
+| `enum` of array `items` | `inclusion` of the array attribute, which checks each element |
+
+| Kind | Meaning |
+|------|---------|
+| `missing_constraint` | only the schema has the constraint |
+| `unexpected_constraint` | only the class has it, so API clients cannot know about it |
+| `constraint_mismatch` | both have it, with different values |
+
+- `validates_raw` is read as well. When several validations apply, the strictest counts.
+- `presence: true` counts as a minimum length of 1, but is not reported when the schema has no
+  `minLength`. For integers, `> 0` equals `>= 1`, and an `enum` of consecutive values equals the range.
+  `numericality` checks the input before the cast, so add `only_integer: true` to reject `0.5` as well.
+- A limit that every `enum` value already satisfies may be left out on either side.
+- Strings of only whitespace are not considered: `presence` rejects them and `allow_blank:` lets
+  them through at any length, but neither is reported.
+- A check is skipped when its validation depends on `if:`, `unless:`, `on:` or `except_on:`,
+  takes its value from a Proc or a method, uses `allow_blank:` where a blank value would break
+  the constraint, or is an `inclusion` with a range of strings or dates or for array elements.
+  If the other validations of the attribute already reject more than the schema does, that is
+  still reported.
+- A constraint enforced in another way, such as a custom `validate` method or `acceptance`,
+  cannot be seen and is reported as `missing_constraint`. Accept it with [`ignore_drift`](#ignoring-a-specific-finding).
+- `pattern`, `format`, `multipleOf` and `uniqueItems` are not compared, and are not listed as
+  skipped. The same goes for validations that are not in the table, such as `exclusion`,
+  `numericality` with `other_than:`, and `comparison` on strings or dates.
+- Constraints inside a `oneOf`/`anyOf` of several types, and those of array items other than
+  `enum`, are skipped. A `oneOf`/`anyOf` of one type and `null` is compared as usual.
+- A keyword next to a `$ref` replaces the same keyword of the referenced schema.
+- `STRUCTURED_PARAMS_STRICT=1` fails on these skips too, and `ignore_drift` does not apply to
+  them.
 
 ## Using it in RSpec
 
@@ -233,8 +281,8 @@ end
   nested object reused by several top-level parameter classes.
 - Omit `kind:` to ignore every error kind at that path. Valid kinds are
   `missing_attribute`, `unexpected_attribute`, `missing_presence_validation`,
-  `type_mismatch`, `missing_schema` and `unresolved_reference`; anything else raises
-  `ArgumentError`.
+  `type_mismatch`, `missing_schema`, `unresolved_reference`, `missing_constraint`,
+  `unexpected_constraint` and `constraint_mismatch`; anything else raises `ArgumentError`.
 - Pass `parameter_class:` (a class or its name) to limit a rule to one class.
 - Paths use attribute names joined with `.`, with `[]` for array items (for example
   `items[].sku`). Each of `path:`, `kind:` and `parameter_class:` narrows a rule and an
@@ -336,7 +384,8 @@ The current scope deliberately skips:
 
 - `oneOf`/`anyOf` of objects, and multi-entry `allOf`;
 - a `type` array of several non-null types;
-- external references.
+- external references;
+- with `check_constraints`, the cases listed under [Constraints](#constraints).
 
 Recursive schemas are compared once per ancestor chain; the repeated visit is dropped
 silently.

@@ -1,10 +1,15 @@
 # rbs_inline: enabled
 # frozen_string_literal: true
 
+require 'bigdecimal'
 require 'date'
 require 'yaml'
 require_relative 'drift_check/issue'
 require_relative 'drift_check/result'
+require_relative 'drift_check/bounds'
+require_relative 'drift_check/schema_constraints'
+require_relative 'drift_check/validator_constraints'
+require_relative 'drift_check/constraint_comparison'
 
 module StructuredParams
   # Schema comparison types for OpenAPI drift checks.
@@ -27,11 +32,11 @@ module StructuredParams
       # Finding kinds that can be raised as errors (and therefore matched by +ignore_drift+).
       ERROR_KINDS = %i[
         missing_attribute unexpected_attribute missing_presence_validation type_mismatch
-        missing_schema unresolved_reference
+        missing_schema unresolved_reference missing_constraint unexpected_constraint constraint_mismatch
       ].freeze #: Array[Symbol]
 
       # Options that stop a presence validator from enforcing presence on every validation.
-      CONDITIONAL_PRESENCE_OPTIONS = %i[if unless on allow_nil allow_blank].freeze #: Array[Symbol]
+      CONDITIONAL_PRESENCE_OPTIONS = %i[if unless on except_on allow_nil allow_blank].freeze #: Array[Symbol]
 
       # Schema types that a +oneOf+/+anyOf+ of plain scalars may offer.
       SCALAR_SCHEMA_TYPES = %i[string integer number boolean].freeze #: Array[Symbol]
@@ -185,8 +190,10 @@ module StructuredParams
         compare_required_attributes(schema, schema_attributes, parameter_class, path)
 
         (schema_attributes.keys & attribute_types.keys.map(&:to_sym)).each do |attribute|
-          compare_property(value_for(properties, schema_attributes.fetch(attribute)),
-                           attribute_types.fetch(attribute.to_s), join_path(path, attribute))
+          property_schema = value_for(properties, schema_attributes.fetch(attribute))
+          attribute_type = attribute_types.fetch(attribute.to_s)
+          compare_property(property_schema, attribute_type, join_path(path, attribute))
+          compare_constraints(property_schema, parameter_class, attribute, attribute_type, join_path(path, attribute))
         end
       end
 
@@ -198,6 +205,73 @@ module StructuredParams
         end
 
         compare_type(resolve_references(property_schema, path), attribute_type, path)
+      end
+
+      # Schemas whose type does not match or that cannot be resolved are left out, since their
+      # constraints would only add misleading findings.
+      #: (untyped, singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
+      def compare_constraints(property_schema, parameter_class, attribute, attribute_type, path)
+        return unless OpenAPI.configuration.check_constraints && property_schema.is_a?(Hash)
+
+        schema = without_reporting { resolve_references(property_schema, path) }
+        return skip_union_constraints(schema, parameter_class, attribute, path) if union_key(schema)
+
+        type = constraint_type(schema, attribute_type)
+        return unless type
+
+        validations = ValidatorConstraints.new(parameter_class, attribute, type, attribute_type)
+        report_constraints(ConstraintComparison.new(schema, validations), path)
+        return unless attribute_type.is_a?(Type::Array)
+
+        compare_item_constraints(schema, parameter_class, attribute, attribute_type.item_type, "#{path}[]")
+      end
+
+      #: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
+      def compare_item_constraints(schema, parameter_class, attribute, item_type, path)
+        items = value_for(schema, 'items')
+        return unless items.is_a?(Hash)
+
+        items = without_reporting { resolve_references(items, path) }
+        return skip_union_constraints(items, parameter_class, attribute, path, items: true) if union_key(items)
+
+        type = constraint_type(items, item_type)
+        return if type.nil? || type == :object
+
+        validations = ValidatorConstraints.new(parameter_class, attribute, type, item_type, items: true)
+        report_constraints(ConstraintComparison.new(items, validations), path)
+        return if SchemaConstraints.read(items, type, item_type).except(:enum).empty?
+
+        skip(path, 'only enum is compared for array items')
+      end
+
+      # The schema type when its constraints can be compared with the attribute's validations.
+      #: (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
+      def constraint_type(schema, attribute_type)
+        return if unresolved_reference?(schema) || value_for(schema, 'allOf') || value_for(schema, 'type').is_a?(Array)
+
+        type = schema_type(schema)
+        type if compatible_types?(type, attribute_type.type)
+      end
+
+      #: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String, ?items: bool) -> void
+      def skip_union_constraints(schema, parameter_class, attribute, path, items: false)
+        key = union_key(schema)
+        options = value_for(schema, key).grep(Hash).map do |option|
+          without_reporting { resolve_references(option, path) }
+        end
+        # An object union is already skipped as a whole.
+        return if options.any? { |option| value_for(option, 'properties') }
+        return unless ValidatorConstraints.any?(parameter_class, attribute, items: items) ||
+                      [schema, *options].any? { |option| SchemaConstraints.any?(option) }
+
+        skip(path, "constraints of an attribute with #{key} are not compared")
+      end
+
+      #: (ConstraintComparison, String) -> void
+      def report_constraints(comparison, path)
+        comparison.each_finding do |kind, message|
+          kind == :unsupported ? skip(path, message) : error(path, kind, message)
+        end
       end
 
       #: (Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void

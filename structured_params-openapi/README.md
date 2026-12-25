@@ -31,4 +31,5 @@ bundle exec rake structured_params:openapi:drift_check
 ```
 
 See the [guide](docs/drift-check.md) for naming conventions, multiple OpenAPI files,
-ignoring findings, and the supported schema features.
+ignoring findings, comparing constraints such as `enum` and `maxLength` (off by default),
+and the supported schema features.

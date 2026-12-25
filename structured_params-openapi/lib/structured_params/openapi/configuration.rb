@@ -13,6 +13,8 @@ module StructuredParams
       # @rbs @documents: Hash[String, Array[untyped]]
 
       attr_accessor :document #: Hash[untyped, untyped]|String?
+      # Whether to compare constraints (+enum+, lengths and numeric limits) with validations.
+      attr_accessor :check_constraints #: bool
       attr_writer :schema_name_resolver #: untyped
       attr_writer :document_resolver #: untyped
       attr_writer :parameter_class_filter #: untyped
@@ -22,6 +24,7 @@ module StructuredParams
         @schema_name_resolver = lambda do |parameter_class|
           parameter_class.name.split('::').last.sub(/(?:Params?|Parameters?|Form)$/, '')
         end
+        @check_constraints = false
         @ignored_issues = []
         @documents = {}
       end

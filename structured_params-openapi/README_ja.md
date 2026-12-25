@@ -30,5 +30,6 @@ end
 bundle exec rake structured_params:openapi:drift_check
 ```
 
-命名規則、複数の OpenAPI ファイル、検出結果の無視、対応している schema の機能については、
+命名規則、複数の OpenAPI ファイル、検出結果の無視、`enum` や `maxLength` などの制約の比較
+(既定では無効)、対応している schema の機能については、
 [ガイド](docs/drift-check_ja.md)を参照してください。

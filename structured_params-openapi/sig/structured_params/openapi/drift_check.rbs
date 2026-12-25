@@ -77,6 +77,24 @@ module StructuredParams
       # : (untyped, ActiveModel::Type::Value, String) -> void
       def compare_property: (untyped, ActiveModel::Type::Value, String) -> void
 
+      # Schemas whose type does not match or that cannot be resolved are left out, since their
+      # constraints would only add misleading findings.
+      # : (untyped, singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
+      def compare_constraints: (untyped, singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
+
+      # : (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
+      def compare_item_constraints: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, ActiveModel::Type::Value, String) -> void
+
+      # The schema type when its constraints can be compared with the attribute's validations.
+      # : (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
+      def constraint_type: (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
+
+      # : (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String, ?items: bool) -> void
+      def skip_union_constraints: (Hash[untyped, untyped], singleton(StructuredParams::Params), Symbol, String, ?items: bool) -> void
+
+      # : (ConstraintComparison, String) -> void
+      def report_constraints: (ConstraintComparison, String) -> void
+
       # : (Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
       def compare_attribute_names: (Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
 

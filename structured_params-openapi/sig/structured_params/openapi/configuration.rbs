@@ -11,6 +11,9 @@ module StructuredParams
 
       attr_accessor document: Hash[untyped, untyped] | String?
 
+      # Whether to compare constraints (+enum+, lengths and numeric limits) with validations.
+      attr_accessor check_constraints: bool
+
       attr_writer schema_name_resolver: untyped
 
       attr_writer document_resolver: untyped

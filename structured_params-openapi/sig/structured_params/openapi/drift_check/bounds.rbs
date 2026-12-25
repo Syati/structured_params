@@ -1,0 +1,20 @@
+# Generated from lib/structured_params/openapi/drift_check/bounds.rb with RBS::Inline
+
+module StructuredParams
+  module OpenAPI
+    class DriftCheck
+      # Numeric limits as +[value, exclusive]+ pairs, so that limits written differently can be
+      # compared. For integers, +> 0+ and +>= 1+ become the same pair.
+      module Bounds
+        # : (Array[[Numeric, bool]], integer: bool) -> [Numeric, bool]?
+        def self.lower: (Array[[ Numeric, bool ]], integer: bool) -> [ Numeric, bool ]?
+
+        # : (Array[[Numeric, bool]], integer: bool) -> [Numeric, bool]?
+        def self.upper: (Array[[ Numeric, bool ]], integer: bool) -> [ Numeric, bool ]?
+
+        # : (Array[[Numeric, bool]]) -> Array[untyped]
+        private def self.finite_bounds: (Array[[ Numeric, bool ]]) -> Array[untyped]
+      end
+    end
+  end
+end

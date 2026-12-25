@@ -1,0 +1,54 @@
+# Generated from lib/structured_params/openapi/drift_check/schema_constraints.rb with RBS::Inline
+
+module StructuredParams
+  module OpenAPI
+    class DriftCheck
+      # Reads the constraints of a resolved property schema (without +$ref+) into a Hash:
+      # +:enum+ is an Array of cast values, +:min_length+ / +:max_length+ / +:min_items+ /
+      # +:max_items+ are Integers, and +:minimum+ / +:maximum+ are Bounds pairs. A constraint
+      # that is absent, or that allows everything (+minLength: 0+), has no key.
+      module SchemaConstraints
+        # The constraints that apply to each schema type, with their OpenAPI keywords.
+        KEYWORDS: Hash[Symbol, Hash[Symbol, String]]
+
+        # The constraints that set a minimum length or number of items.
+        MINIMUM_SIZES: Array[Symbol]
+
+        # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
+        def self.read: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Hash[Symbol, untyped]
+
+        # Whether the schema has a constraint of any type. Like +read+, it leaves out the ones
+        # that allow everything.
+        # : (Hash[untyped, untyped]) -> bool
+        def self.any?: (Hash[untyped, untyped]) -> bool
+
+        # A Symbol never matches an attribute, and some types raise for a value they do not
+        # support. Such a value is kept as it is, so that it shows up as a mismatch.
+        # : (untyped, ActiveModel::Type::Value) -> untyped
+        def self.cast_value: (untyped, ActiveModel::Type::Value) -> untyped
+
+        # : (Hash[untyped, untyped]) -> Hash[Symbol, Numeric]
+        private def self.sizes: (Hash[untyped, untyped]) -> Hash[Symbol, Numeric]
+
+        # +null+ only says that the property is nullable, and a boolean enum with both values
+        # allows everything. With both +const+ and +enum+, a value has to satisfy both.
+        # : (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
+        private def self.enum: (Hash[untyped, untyped], Symbol, ActiveModel::Type::Value) -> Array[untyped]?
+
+        # : (Hash[untyped, untyped]) -> Array[Array[untyped]]
+        private def self.enum_lists: (Hash[untyped, untyped]) -> Array[Array[untyped]]
+
+        # : (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]
+        private def self.cast: (Array[untyped], ActiveModel::Type::Value) -> Array[untyped]
+
+        # OpenAPI 3.0 writes an exclusive limit as +minimum: 0, exclusiveMinimum: true+, and
+        # 3.1 as +exclusiveMinimum: 0+.
+        # : (Hash[untyped, untyped], String, String) -> Array[[Numeric, bool]]
+        private def self.limits: (Hash[untyped, untyped], String, String) -> Array[[ Numeric, bool ]]
+
+        # : (Hash[untyped, untyped], String) -> untyped
+        private def self.fetch: (Hash[untyped, untyped], String) -> untyped
+      end
+    end
+  end
+end
