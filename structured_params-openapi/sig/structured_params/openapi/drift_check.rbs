@@ -95,8 +95,9 @@ module StructuredParams
       # : (ConstraintComparison, String) -> void
       def report_constraints: (ConstraintComparison, String) -> void
 
-      # : (Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
-      def compare_attribute_names: (Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
+      # rubocop:disable-next Layout/LineLength
+      # : (Hash[untyped, untyped], Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
+      def compare_attribute_names: (Hash[untyped, untyped], Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
 
       # : (Hash[untyped, untyped], Hash[Symbol, String], singleton(StructuredParams::Params), String) -> void
       def compare_required_attributes: (Hash[untyped, untyped], Hash[Symbol, String], singleton(StructuredParams::Params), String) -> void
@@ -105,6 +106,14 @@ module StructuredParams
       # which would reject the null the contract permits.
       # : (Hash[untyped, untyped], String, String) -> bool
       def nullable_property?: (Hash[untyped, untyped], String, String) -> bool
+
+      # A +readOnly+ property is only part of responses, even when it is +required+, so a class for
+      # requests does not need it.
+      # : (Hash[untyped, untyped], String, String) -> bool
+      def read_only_property?: (Hash[untyped, untyped], String, String) -> bool
+
+      # : (Hash[untyped, untyped], String, String) -> Hash[untyped, untyped]
+      def resolved_property: (Hash[untyped, untyped], String, String) -> Hash[untyped, untyped]
 
       # : (Hash[untyped, untyped]) -> bool
       def nullable_schema?: (Hash[untyped, untyped]) -> bool
@@ -125,6 +134,11 @@ module StructuredParams
 
       # : (Hash[untyped, untyped]) -> Symbol?
       def schema_type: (Hash[untyped, untyped]) -> Symbol?
+
+      # TypeSpec writes an enum of integers as +type: number+, so for an integer attribute that is
+      # as good as +type: integer+.
+      # : (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
+      def comparable_type: (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
 
       # : (Symbol?, Symbol) -> bool
       def compatible_types?: (Symbol?, Symbol) -> bool
@@ -148,7 +162,8 @@ module StructuredParams
 
       # +oneOf: [X, {type: null}]+ and +type: [T, 'null']+ are how OpenAPI 3.1 says "X or null".
       # Collapse them to X and mark the result +nullable+, so they are compared like a 3.0
-      # +nullable: true+ schema instead of being treated as unsupported unions.
+      # +nullable: true+ schema instead of being treated as unsupported unions. They can be nested:
+      # that is how TypeSpec writes a nullable property of a merge patch.
       # : (Hash[untyped, untyped]) -> Hash[untyped, untyped]
       def collapse_nullable: (Hash[untyped, untyped]) -> Hash[untyped, untyped]
 
@@ -190,6 +205,11 @@ module StructuredParams
       # one entry is genuine composition and stays out of scope (reported via skip_union?).
       # : (Hash[untyped, untyped]) -> Hash[untyped, untyped]
       def unwrap_single_all_of: (Hash[untyped, untyped]) -> Hash[untyped, untyped]
+
+      # A model that inherits from another one has properties of its own next to an +allOf+ with the
+      # base, and both sets apply. Any other keyword of +overrides+ replaces the one of the base.
+      # : (Hash[untyped, untyped], Hash[untyped, untyped]) -> Hash[untyped, untyped]
+      def merge_schemas: (Hash[untyped, untyped], Hash[untyped, untyped]) -> Hash[untyped, untyped]
 
       # : (untyped, String) -> untyped
       def resolve_pointer: (untyped, String) -> untyped

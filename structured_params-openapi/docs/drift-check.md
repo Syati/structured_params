@@ -164,7 +164,7 @@ StructuredParams::OpenAPI::DriftCheck.call(
 |---------------|--------------------------|
 | `string`      | `:string`, `:date`, `:datetime`, `:time` (`format` is not inspected) |
 | `integer`     | `:integer`, `:big_integer` |
-| `number`      | `:float`, `:decimal` |
+| `number`      | `:float`, `:decimal`; also the types of `integer` when it has an `enum` of integers only |
 | `boolean`, `object`, `array` | the same type |
 
 A schema with neither `type` nor `properties` (for example an enum-only schema) is
@@ -185,6 +185,9 @@ express "the key exists", and nothing says whether `presence`, `allow_nil` or
 A required property that the schema allows to be null (`nullable: true`, a `type` array
 including `'null'`, or a `oneOf`/`anyOf` with a `null` option) needs no `presence`, since
 `presence` would reject the null the contract permits, so it is not reported.
+
+A `readOnly` property is only part of responses, so the class does not need it, even when it is
+`required`. If the class declares it anyway, its type is compared as usual.
 
 A `presence` that carries one of those options may let a missing key through, so the
 check cannot confirm it satisfies `required` and reports `missing_presence_validation`.
@@ -378,7 +381,9 @@ Handled as if they were plain schemas:
   they are compared like 3.0 `nullable: true`;
 - `oneOf`/`anyOf` of plain scalars (for example `string` or `integer`), which match when
   the attribute fits any option;
-- a single-entry `allOf`, as TypeSpec emits for `$ref` plus a `description`.
+- a single-entry `allOf`, as TypeSpec emits for `$ref` plus a `description`. When the schema also
+  has `properties` or `required` of its own, as for a TypeSpec model with `extends`, they are
+  added to those of the base.
 
 The current scope deliberately skips:
 

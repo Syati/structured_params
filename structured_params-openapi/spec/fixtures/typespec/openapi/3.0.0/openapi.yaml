@@ -1,0 +1,390 @@
+openapi: 3.0.0
+info:
+  title: Shop
+  description: A small shop API, written the way real TypeSpec projects are. See README.md.
+  version: 0.0.0
+tags: []
+paths:
+  /orders:
+    post:
+      operationId: Orders_create
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+  /orders/search:
+    post:
+      operationId: Orders_search
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderSearch'
+  /orders/{id}:
+    patch:
+      operationId: Orders_update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/OrderMergePatchUpdate'
+components:
+  schemas:
+    Address:
+      type: object
+      required:
+        - city
+        - country
+      properties:
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        postal_code:
+          type: string
+          pattern: ^[0-9]{7}$
+        country:
+          type: string
+          enum:
+            - JP
+            - US
+    AddressMergePatchUpdate:
+      type: object
+      properties:
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        postal_code:
+          type: string
+          nullable: true
+          pattern: ^[0-9]{7}$
+        country:
+          type: string
+          enum:
+            - JP
+            - US
+    AddressMergePatchUpdateOrCreate:
+      type: object
+      properties:
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        postal_code:
+          type: string
+          nullable: true
+          pattern: ^[0-9]{7}$
+        country:
+          type: string
+          enum:
+            - JP
+            - US
+    Email:
+      type: string
+      maxLength: 255
+      description: 'A named scalar: emitted as a component of its own.'
+    Item:
+      type: object
+      required:
+        - sku
+        - quantity
+        - price
+      properties:
+        sku:
+          type: string
+          minLength: 1
+        quantity:
+          allOf:
+            - $ref: '#/components/schemas/Quantity'
+          description: 'A `$ref` with a description: wrapped in `allOf` by OpenAPI 3.0.'
+        price:
+          type: number
+          format: decimal
+          minimum: 0
+          exclusiveMinimum: true
+    ItemMergePatchUpdateReplaceOnly:
+      type: object
+      required:
+        - sku
+        - quantity
+        - price
+      properties:
+        sku:
+          type: string
+          minLength: 1
+        quantity:
+          allOf:
+            - $ref: '#/components/schemas/Quantity'
+          description: 'A `$ref` with a description: wrapped in `allOf` by OpenAPI 3.0.'
+        price:
+          type: number
+          format: decimal
+          minimum: 0
+          exclusiveMinimum: true
+    Note:
+      type: string
+      maxLength: 200
+    Order:
+      type: object
+      required:
+        - id
+        - created_at
+        - title
+        - payment
+        - email
+        - address
+        - items
+        - kind
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        title:
+          type: string
+          maxLength: 50
+        note:
+          type: string
+          allOf:
+            - $ref: '#/components/schemas/Note'
+          nullable: true
+        payment:
+          allOf:
+            - $ref: '#/components/schemas/PaymentMethod'
+          description: How to pay
+        fallback_payment:
+          allOf:
+            - $ref: '#/components/schemas/PaymentMethod'
+          nullable: true
+        priority:
+          allOf:
+            - $ref: '#/components/schemas/Priority'
+          default: 2
+        status:
+          $ref: '#/components/schemas/Status'
+        email:
+          $ref: '#/components/schemas/Email'
+        deliver_on:
+          type: string
+          format: date
+        gift:
+          type: boolean
+          default: false
+        address:
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          description: Where to send it
+        billing:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+          minItems: 1
+          maxItems: 20
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 5
+        accepted_payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethod'
+        kind:
+          type: string
+          enum:
+            - order
+    OrderMergePatchUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 50
+        note:
+          type: string
+          allOf:
+            - $ref: '#/components/schemas/Note'
+          nullable: true
+        payment:
+          allOf:
+            - $ref: '#/components/schemas/PaymentMethod'
+          description: How to pay
+        fallback_payment:
+          allOf:
+            - $ref: '#/components/schemas/PaymentMethod'
+          nullable: true
+        priority:
+          allOf:
+            - $ref: '#/components/schemas/Priority'
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/StatusMergePatchUpdateOrCreate'
+          nullable: true
+        email:
+          $ref: '#/components/schemas/Email'
+        deliver_on:
+          type: string
+          format: date
+          nullable: true
+        gift:
+          type: boolean
+          nullable: true
+        address:
+          allOf:
+            - $ref: '#/components/schemas/AddressMergePatchUpdate'
+          description: Where to send it
+        billing:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/AddressMergePatchUpdateOrCreate'
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemMergePatchUpdateReplaceOnly'
+          minItems: 1
+          maxItems: 20
+        tags:
+          type: array
+          items:
+            type: string
+          nullable: true
+          maxItems: 5
+        accepted_payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethod'
+          nullable: true
+        kind:
+          type: string
+          enum:
+            - order
+    OrderSearch:
+      type: object
+      required:
+        - keyword
+      properties:
+        keyword:
+          type: string
+          maxLength: 100
+        max_price:
+          type: number
+          format: double
+      allOf:
+        - $ref: '#/components/schemas/OwnedPaging'
+      description: 'Inherited with `extends`: emitted as its own properties plus `allOf` with the base model.'
+    OwnedPaging:
+      type: object
+      required:
+        - owner_id
+      properties:
+        owner_id:
+          type: integer
+          format: int64
+      allOf:
+        - $ref: '#/components/schemas/Paging'
+    Paging:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+        per_page:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 20
+    PaymentMethod:
+      type: string
+      enum:
+        - card
+        - bank
+        - konbini
+    Priority:
+      type: number
+      enum:
+        - 1
+        - 2
+        - 3
+      description: 'Numeric members: emitted as `type: number`, although all values are integers.'
+    Quantity:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 99
+    Status:
+      type: string
+      enum:
+        - draft
+        - open
+        - closed
+    StatusMergePatchUpdateOrCreate:
+      type: string
+      enum:
+        - draft
+        - open
+        - closed
+    Timestamps:
+      type: object
+      required:
+        - id
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      description: 'Spread with `...`: its properties are copied into the model.'
