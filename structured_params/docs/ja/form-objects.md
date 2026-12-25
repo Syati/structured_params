@@ -192,13 +192,13 @@ UserRegistrationForm.model_name.param_key  # => "user_registration"
 UserParameters.model_name.name             # => "User"
 ```
 
-`Params` は取り除きません。i18n のキーと、`new(params)` が `param_key` の下から属性を読むかどうかも、クラス名で決まります。
+`Params` は取り除きません。i18n のキーと、`new(params)` が `require` を呼ぶかどうかも、クラス名で決まります。
 
-| クラス | `param_key` と i18n のキー | `new(params)` が読む場所 |
+| クラス | `param_key` と i18n のキー | `new(params)` が呼ぶ処理 |
 | --- | --- | --- |
-| `UserForm` | `user` | `params[:user]` |
-| `UserParameters`、`UserParameter` | `user` | `params` |
-| `UserParams` | `user_params` | `params` |
+| `UserForm` | `user` | `params.require(:user).permit(...)` |
+| `UserParameters`、`UserParameter` | `user` | `params.permit(...)` |
+| `UserParams` | `user_params` | `params.permit(...)` |
 
 ### モジュール内のクラス
 

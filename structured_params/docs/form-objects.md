@@ -192,13 +192,13 @@ UserRegistrationForm.model_name.param_key  # => "user_registration"
 UserParameters.model_name.name             # => "User"
 ```
 
-`Params` is not removed. The name also decides the i18n key, and whether `new(params)` reads the attributes from under `param_key`:
+`Params` is not removed. The name also decides the i18n key, and whether `new(params)` calls `require`:
 
-| Class | `param_key` and i18n key | `new(params)` reads |
+| Class | `param_key` and i18n key | `new(params)` calls |
 | --- | --- | --- |
-| `UserForm` | `user` | `params[:user]` |
-| `UserParameters`, `UserParameter` | `user` | `params` |
-| `UserParams` | `user_params` | `params` |
+| `UserForm` | `user` | `params.require(:user).permit(...)` |
+| `UserParameters`, `UserParameter` | `user` | `params.permit(...)` |
+| `UserParams` | `user_params` | `params.permit(...)` |
 
 ### Nested Modules
 
