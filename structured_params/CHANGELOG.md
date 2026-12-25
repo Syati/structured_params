@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.11.0] - 2026-12-25
+
+Values of the wrong type for objects and arrays are now validation errors. Please read the upgrade notes first. Valid input gives the same results as before.
+
+### Upgrade notes
+
+- **Values of the wrong type for `:object` and `:array` attributes are `:invalid`, also for controller `params`.** Strong Parameters used to drop them before the gem saw them, so `valid?` passed and the value was lost. (#65)
+
+  | Input | 0.10.0 | 0.11.0 |
+  | --- | --- | --- |
+  | `address: "x"` in `params` (object) | `nil`, no error | `nil`, `:invalid` on `address` |
+  | `hobbies: ["x"]` in `params` (array of objects) | `[]`, no error | `[nil]`, `:invalid` on `hobbies.0` |
+  | `tags: "x"` in `params` (`value_type`) | `nil`, no error | `nil`, `:invalid` on `tags` |
+  | `tags: "x"` in a Hash (`value_type`) | `["x"]`, no error | `nil`, `:invalid` on `tags` |
+  | `tags: ["a", { b: 1 }]` in a Hash (`value_type`) | `["a", "{b: 1}"]`, no error | `nil`, `:invalid` on `tags` |
+
+  What to do:
+  - Search for `value_type:`. Where such a class is built from a Hash, wrap single values: `tags: "x"` becomes `tags: ["x"]`. Do the same for `default: "x"`.
+  - Check forms and API clients that send `""` or another single value for an `:object` or `:array` attribute, such as `address: ""`. Leave the key out, or send `null` or `[]`. `hobbies: [""]` and `tags: [""]`, which Rails forms send for an empty selection, still work.
+  - If a client reads error keys such as `hobbies.1`, note that elements of the wrong type now count, so the index matches the array that was sent, not counting `""`.
+  - A custom type used as `value_type:` no longer receives Hash or Array elements. Use `value_class:` for them.
+  - Nothing changes if you pass the result of your own `permit` to `new`, or override `permit`. Strong Parameters still drops these values without an error there. Use `new(params)` to get the errors.
+
+- **A class named only `Form`, `Parameters` or `Parameter` inside a module keeps its name.** The `param_key` of `Admin::Form` changes from `admin_` to `admin_form`, and its i18n key from `admin/` to `admin/form`. Update request keys and locale files if you have such a class. Names like `UserForm` do not change. (#62)
+
+- **Check update actions that use `attributes.slice(*params.keys)`.** The documentation used to recommend this, but it overwrites a stored value with `nil` when a plain attribute gets a Hash, such as `name: { a: 1 }`. Use `attributes.slice(*UserParams.permit(params, require: false).keys)`. A nested object or array sent as `null` is then left unchanged. (#63)
+
+### Added
+
+- The `nested_attribute` label formats are looked up in the class's `i18n_scope` first, then in `activemodel`. (#58)
+
+### Fixed
+
+- A class that contains itself through `value_class` raises an `ArgumentError` that names the classes, instead of `SystemStackError`, when it is given `params`. (#60)
+- An anonymous class raises the `ArgumentError` of ActiveModel from `model_name`, instead of `NoMethodError`. (#62)
+
+### Internal
+
+- GitHub Actions are pinned to commits, and Dependabot updates them. (#61, #66)
+- The documentation has its own site, https://structured-params.docs7.io, in English and Japanese. (#48, #49, #50, #51, #57)
+
+**Full Changelog**: https://github.com/Syati/structured_params/compare/v0.10.0...v0.11.0
+
 ## [0.10.0] - 2026-12-23
 
 This release changes some outputs and validation results. Please read the upgrade notes first.
