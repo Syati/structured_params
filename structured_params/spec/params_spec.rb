@@ -326,11 +326,31 @@ RSpec.describe StructuredParams::Params do
             end
           end
 
-          it 'does not raise for an object left out whose class has nested attributes' do
-            company_class.define_singleton_method(:permit_attribute_names) { [:title] }
-            input = { user: { address: { city: 'a' }, tags: ['x'] } }
+          it 'does not report what a nested list leaves out' do
+            company_class.define_singleton_method(:permit_attribute_names) { [{ user: [:name] }, { users: [:name] }] }
+            attributes = { name: 'a', address: 'x', tags: 'x' }
+            company = company_class.new(ActionController::Parameters.new(user: attributes, users: [attributes]))
+            company.valid?
 
-            expect(company_class.new(ActionController::Parameters.new(input)).user).to be_nil
+            expect(company.errors.attribute_names.grep(/address|tags/)).to be_empty
+          end
+
+          it 'accepts a Hash or a Symbol as a nested list' do
+            company_class.define_singleton_method(:permit_attribute_names) { [{ user: { address: :city } }] }
+            wrong = company_class.new(ActionController::Parameters.new(user: { address: 'x' }))
+            wrong.valid?
+            valid = company_class.new(ActionController::Parameters.new(user: { address: { city: 'a' } }))
+
+            expect(wrong.errors[:'user.address']).to eq(['is invalid'])
+            expect(valid.user.address.city).to eq('a')
+          end
+
+          it 'keeps the filtered value of a plain attribute' do
+            company_class.attribute :meta
+            company_class.define_singleton_method(:permit_attribute_names) { [{ meta: [:a] }] }
+            company = company_class.new(ActionController::Parameters.new(meta: { a: 1, admin: true }))
+
+            expect(company.meta).to eq('a' => 1)
           end
         end
 
@@ -355,6 +375,13 @@ RSpec.describe StructuredParams::Params do
 
             expect(user_param.hobbies.map(&:name)).to eq(%w[b a])
             expect(user_param.errors.attribute_names.grep(/\A(address|tags|hobbies\.2)/)).to be_empty
+          end
+
+          it 'uses its result as is in a subclass' do
+            user_param = Class.new(user_class).new(params)
+            user_param.valid?
+
+            expect(user_param.errors.attribute_names.grep(/\A(address|tags)/)).to be_empty
           end
         end
 

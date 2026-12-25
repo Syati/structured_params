@@ -56,11 +56,11 @@ module StructuredParams
 
       #: (untyped, untyped, untyped, untyped) -> untyped
       def restore_object(type, raw, permitted, filters)
-        return permitted.nil? ? raw : permitted unless raw.is_a?(ActionController::Parameters)
+        return raw if permitted.nil? && !raw.is_a?(ActionController::Parameters)
         return permitted unless permitted.is_a?(Hash)
         # An index-keyed hash is not an object, so casting makes it nil
-        return raw unless type.castable?(raw)
-        # Strong Parameters keeps only the numeric keys when they are mixed with attribute names
+        return raw if type.index_keyed_hash?(raw)
+        # If a numeric key holds a hash, Strong Parameters drops the attribute names next to it
         return permitted if type.index_keyed_hash?(permitted)
 
         restore(type.value_class, raw, permitted, filters)
