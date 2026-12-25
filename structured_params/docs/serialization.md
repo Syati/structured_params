@@ -121,7 +121,8 @@ def update
   user_params = UserParams.new(params)
 
   if user_params.valid?
-    user.update!(user_params.attributes.slice(*params.keys))
+    permitted_keys = UserParams.permit(params, require: false).keys
+    user.update!(user_params.attributes.slice(*permitted_keys))
     render json: user
   else
     render json: { errors: user_params.errors }, status: :unprocessable_entity
@@ -131,7 +132,9 @@ end
 
 `valid?` also checks the attributes that were not sent, so `validates :name, presence: true` rejects a request that only changes `age`. If the class has such validations, define a separate class for updates without them.
 
-A key sent as `null` is kept, so clients can still clear a value. `slice` only looks at the top level: attributes missing from a nested object that was sent are still `nil`.
+Use the permitted keys, not `params.keys`. Strong Parameters drops values of the wrong type such as `address: "x"` without an error, so `params.keys` would still contain `address` and overwrite it with `nil`. Array elements of the wrong type are dropped too: `hobbies: ["x"]` becomes `[]`.
+
+A plain attribute sent as `null` is kept, so clients can still clear it. A nested object or an array sent as `null` is dropped like a value of the wrong type. `slice` only looks at the top level: attributes missing from a nested object that was sent are still `nil`.
 
 If clients never need to clear a value with `null`, you can use `compact_mode: :nil_only` instead. It also drops `nil` inside nested objects:
 
@@ -139,4 +142,4 @@ If clients never need to clear a value with `null`, you can use `compact_mode: :
 user.update!(user_params.attributes(compact_mode: :nil_only))
 ```
 
-Keys sent as `null` are then ignored. An attribute with a `default:` is kept even when it was not sent, and overwrites the existing value; add `.slice(*params.keys)` if the class has one. Do not use `:all_blank` for partial updates: it also discards changes to `false` or `""`.
+Keys sent as `null` are then ignored. An attribute with a `default:` is kept even when it was not sent, and overwrites the existing value; add the same `slice` if the class has one. Do not use `:all_blank` for partial updates: it also discards changes to `false` or `""`.
