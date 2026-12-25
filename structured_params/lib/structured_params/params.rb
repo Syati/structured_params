@@ -269,7 +269,10 @@ module StructuredParams
 
     #: (ActionController::Parameters) -> Hash[untyped, untyped]
     def process_action_controller_parameters(params)
-      self.class.permit(params, require: require_nested_parameters?(params)).to_h
+      nested = require_nested_parameters?(params)
+      permitted = self.class.permit(params, require: nested).to_h
+      source = nested ? params.require(self.class.model_name.param_key) : params
+      DroppedValues.restore(self.class, source, permitted)
     end
 
     # Execute structured parameter validation

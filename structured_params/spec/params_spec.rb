@@ -230,22 +230,86 @@ RSpec.describe StructuredParams::Params do
         end
       end
 
-      # Strong Parameters drops these before casting, so there is nothing left to report
       context 'when Strong Parameters drops them' do
-        let(:params) { ActionController::Parameters.new(address: 'x', hobbies: ['x', { name: 'a' }], tags: 'x') }
+        let(:company_class) do
+          Class.new(described_class) do
+            def self.name = 'CompanyParameter'
 
-        it 'does not add an invalid error' do
-          user_param.valid?
-          expect(user_param.errors.attribute_names.grep(/address|hobbies\.1|tags/)).to be_empty
-          expect(user_param.attributes).to include('address' => nil, 'tags' => nil)
+            attribute :user, :object, value_class: UserParameter
+            attribute :users, :array, value_class: UserParameter
+          end
+        end
+
+        where(:case_name, :input, :error_key) do
+          [
+            ['string for object', { user: 'x' }, :user],
+            ['false for object', { user: false }, :user],
+            ['indexed hash of strings for object', { user: { '0' => 'x' } }, :user],
+            ['string for array', { users: 'x' }, :users],
+            ['string element', { users: ['x'] }, :'users.0'],
+            ['nil element', { users: [nil] }, :'users.0'],
+            ['array element', { users: [[{ name: 'a' }]] }, :'users.0'],
+            ['string element after a hash', { users: [{ name: 'a' }, 'x'] }, :'users.1'],
+            ['string in an indexed hash', { users: { '0' => { name: 'a' }, '1' => 'x' } }, :'users.1'],
+            ['string for object in an object', { user: { address: 'x' } }, :'user.address'],
+            ['string element in an object', { user: { hobbies: ['x'] } }, :'user.hobbies.0'],
+            ['string for object in an array', { users: ['x', { address: 'x' }] }, :'users.1.address'],
+            ['string for object in an indexed hash', { users: { '3' => { address: 'x' } } }, :'users.0.address']
+          ]
+        end
+        with_them do
+          it 'adds the same invalid error as for a Hash' do
+            [ActionController::Parameters.new(input), input.deep_stringify_keys].each do |params|
+              company = company_class.new(params)
+              expect(company).not_to be_valid
+              expect(company.errors[error_key]).to eq(['is invalid'])
+            end
+          end
+        end
+
+        it 'reports them in form params' do
+          form_class = Class.new(described_class) do
+            def self.name = 'SignupForm'
+
+            attribute :address, :object, value_class: AddressParameter
+          end
+          form = form_class.new(ActionController::Parameters.new(signup: { address: 'x' }))
+
+          expect(form).not_to be_valid
+          expect(form.errors[:address]).to eq(['is invalid'])
+        end
+
+        it 'ignores blank strings in arrays, which forms send for an empty selection' do
+          user_param = UserParameter.new(ActionController::Parameters.new(hobbies: ['', { name: 'a' }]))
           expect(user_param.hobbies.map(&:name)).to eq(['a'])
         end
 
-        it 'leaves them out of the permitted keys' do
-          expect(UserParameter.permit(params, require: false).keys).to eq(['hobbies'])
+        it 'does not put unpermitted keys back' do
+          input = { address: { city: 'a', admin: true }, hobbies: ['x', { name: 'a', admin: true }] }
+          user_param = UserParameter.new(ActionController::Parameters.new(input))
+
+          expect(user_param.address.city).to eq('a')
+          expect(user_param.hobbies.last.name).to eq('a')
         end
 
-        it 'keeps null for plain attributes only' do
+        it 'does not put back a hash left out by an overridden permit_attribute_names' do
+          user_class = Class.new(UserParameter) do
+            def self.name = 'UserParameter'
+            def self.permit_attribute_names = [:name]
+          end
+          input = { name: 'a', address: { city: 'a' }, hobbies: [{ name: 'a' }] }
+
+          expect(user_class.new(ActionController::Parameters.new(input)).attributes.compact.keys).to eq(['name'])
+        end
+
+        it 'does not report primitive arrays and plain attributes' do
+          user_param = UserParameter.new(ActionController::Parameters.new(tags: 'x', name: { a: 1 }))
+          user_param.valid?
+          expect(user_param.errors.of_kind?(:tags, :invalid)).to be(false)
+          expect(user_param.attributes).to include('tags' => nil, 'name' => nil)
+        end
+
+        it 'keeps null for plain attributes only in the permitted keys' do
           params = ActionController::Parameters.new(name: nil, address: nil, tags: nil)
           expect(UserParameter.permit(params, require: false).keys).to eq(['name'])
         end

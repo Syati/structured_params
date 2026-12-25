@@ -113,6 +113,10 @@ user_params.errors[:"hobbies.0"]   # => ["is invalid"]
 
 Array elements can therefore be `nil` in your own validations. Use `hobbies&.compact` when calling methods on them.
 
-With `ActionController::Parameters`, Strong Parameters drops scalars given for a nested attribute (`address: "x"`) and non-object array elements (`hobbies: [nil]`) before casting. No `:invalid` error is added for them, and the remaining elements are renumbered. To reject `address: "x"` as well, add `validates :address, presence: true`.
+The same errors are added for `ActionController::Parameters`, with these differences:
+
+- Blank strings in an array of objects (`hobbies: [""]`) are ignored, because Rails forms send them for an empty selection.
+- Strong Parameters drops values of the wrong type for primitive arrays (`tags: "x"`) and plain attributes (`name: { a: 1 }`). They become `nil` without an error.
+- If you call `permit` yourself and pass the result to `new`, the dropped values are gone and cannot be reported.
 
 Passing something other than a Hash or `ActionController::Parameters` directly to `UserParams.new` still raises `ArgumentError`. A plain Hash with unknown keys for a nested attribute still raises `ActiveModel::UnknownAttributeError` when the attribute is first read or validated.

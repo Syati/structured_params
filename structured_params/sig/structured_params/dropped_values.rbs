@@ -1,0 +1,25 @@
+# Generated from lib/structured_params/dropped_values.rb with RBS::Inline
+
+module StructuredParams
+  # Strong Parameters drops values of the wrong type given for nested attributes, such as
+  # address: "x" or hobbies: ["x"], so nothing would be left to report. This puts them back
+  # into the permitted Hash. They cannot be cast, so they become nil and Params#valid? adds
+  # an :invalid error, as for a plain Hash.
+  #
+  # Hashes that were not permitted are never put back into an object. Blank strings in arrays are
+  # still dropped: Rails forms send them for an empty selection.
+  module DroppedValues
+    # : (singleton(Params), ActionController::Parameters, Hash[untyped, untyped]) -> Hash[untyped, untyped]
+    def self.restore: (singleton(Params), ActionController::Parameters, Hash[untyped, untyped]) -> Hash[untyped, untyped]
+
+    # : (untyped, untyped, untyped) -> untyped
+    private def self.restore_value: (untyped, untyped, untyped) -> untyped
+
+    # : (untyped, untyped, untyped) -> untyped
+    private def self.restore_object: (untyped, untyped, untyped) -> untyped
+
+    # Strong Parameters keeps the hashes in order, so they are matched by position
+    # : (untyped, ::Array[untyped], untyped) -> ::Array[untyped]
+    private def self.restore_elements: (untyped, ::Array[untyped], untyped) -> ::Array[untyped]
+  end
+end
