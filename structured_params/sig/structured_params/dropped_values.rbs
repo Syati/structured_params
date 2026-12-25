@@ -1,8 +1,8 @@
 # Generated from lib/structured_params/dropped_values.rb with RBS::Inline
 
 module StructuredParams
-  # Strong Parameters drops values of the wrong type given for nested attributes, such as
-  # address: "x" or hobbies: ["x"], so nothing would be left to report. This puts them back
+  # Strong Parameters drops values of the wrong type given for objects and arrays, such as
+  # address: "x" or tags: "x", so nothing would be left to report. This puts them back
   # into the permitted Hash. They cannot be cast, so they become nil and Params#valid? adds
   # an :invalid error, as for a plain Hash.
   #

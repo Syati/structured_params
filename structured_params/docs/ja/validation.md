@@ -111,12 +111,14 @@ user_params.errors[:address]       # => ["is invalid", "can't be blank"]
 user_params.errors[:"hobbies.0"]   # => ["is invalid"]
 ```
 
-そのため、独自のバリデーションでは配列の要素が `nil` のことがあります。要素のメソッドを呼ぶときは `hobbies&.compact` を使ってください。
+そのため、独自のバリデーションではオブジェクトの配列の要素が `nil` のことがあります。要素のメソッドを呼ぶときは `hobbies&.compact` を使ってください。
+
+プリミティブ配列（`value_type`）に渡せるのは、スカラー値の配列だけです。`tags: "x"` や `tags: ["a", { b: 1 }]` などを渡すと、属性全体が `nil` になり、`:invalid` エラーが付きます。
 
 `ActionController::Parameters` を渡した場合も同じエラーになりますが、次の点が違います。
 
 - オブジェクトの配列に含まれる空文字（`hobbies: [""]`）は無視します。Rails のフォームが、未選択を示すために送るためです。
-- プリミティブ配列（`tags: "x"`）と通常の属性（`name: { a: 1 }`）に渡した型の違う値は、Strong Parameters が取り除きます。エラーにはならず、`nil` になります。
+- 通常の属性に渡した Hash や配列（`name: { a: 1 }`）は、Strong Parameters が取り除きます。エラーにはならず、`nil` になります。
 - 自分で `permit` を呼び、その結果を `new` に渡した場合は、取り除かれた値が残らないのでエラーにできません。
 
 `UserParams.new` に Hash と `ActionController::Parameters` 以外を直接渡すと、これまでどおり `ArgumentError` になります。また、ネストした属性に未知のキーを含む通常の Hash を渡すと、その属性を最初に読むか検証したときに `ActiveModel::UnknownAttributeError` になります。

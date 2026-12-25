@@ -253,6 +253,10 @@ RSpec.describe StructuredParams::Params do
             ['string in an indexed hash', { users: { '0' => { name: 'a' }, '1' => 'x' } }, :'users.1'],
             ['string for object in an object', { user: { address: 'x' } }, :'user.address'],
             ['string element in an object', { user: { hobbies: ['x'] } }, :'user.hobbies.0'],
+            ['string for primitive array', { user: { tags: 'x' } }, :'user.tags'],
+            ['hash for primitive array', { user: { tags: { a: 'x' } } }, :'user.tags'],
+            ['hash in a primitive array', { user: { tags: ['x', { a: 1 }] } }, :'user.tags'],
+            ['array in a primitive array', { user: { tags: [['x']] } }, :'user.tags'],
             ['string for object in an array', { users: ['x', { address: 'x' }] }, :'users.1.address'],
             ['string for object in an indexed hash', { users: { '3' => { address: 'x' } } }, :'users.0.address']
           ]
@@ -292,21 +296,30 @@ RSpec.describe StructuredParams::Params do
           expect(user_param.hobbies.last.name).to eq('a')
         end
 
-        it 'does not put back a hash left out by an overridden permit_attribute_names' do
+        it 'does not put back valid values left out by an overridden permit_attribute_names' do
           user_class = Class.new(UserParameter) do
             def self.name = 'UserParameter'
             def self.permit_attribute_names = [:name]
           end
-          input = { name: 'a', address: { city: 'a' }, hobbies: [{ name: 'a' }] }
+          input = { name: 'a', address: { city: 'a' }, hobbies: [{ name: 'a' }], tags: ['a'] }
 
           expect(user_class.new(ActionController::Parameters.new(input)).attributes.compact.keys).to eq(['name'])
         end
 
-        it 'does not report primitive arrays and plain attributes' do
-          user_param = UserParameter.new(ActionController::Parameters.new(tags: 'x', name: { a: 1 }))
+        it 'does not report plain attributes' do
+          user_param = UserParameter.new(ActionController::Parameters.new(name: { a: 1 }))
           user_param.valid?
-          expect(user_param.errors.of_kind?(:tags, :invalid)).to be(false)
-          expect(user_param.attributes).to include('tags' => nil, 'name' => nil)
+          expect(user_param.errors.of_kind?(:name, :invalid)).to be(false)
+          expect(user_param.name).to be_nil
+        end
+
+        it 'accepts primitive arrays, including the blank string of an empty selection' do
+          [[], [''], ['a']].each do |tags|
+            user_param = UserParameter.new(ActionController::Parameters.new(tags: tags))
+            user_param.valid?
+            expect(user_param.errors[:tags]).to be_empty
+            expect(user_param.tags).to eq(tags)
+          end
         end
 
         it 'keeps null for plain attributes only in the permitted keys' do

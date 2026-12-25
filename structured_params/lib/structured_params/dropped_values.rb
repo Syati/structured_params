@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 module StructuredParams
-  # Strong Parameters drops values of the wrong type given for nested attributes, such as
-  # address: "x" or hobbies: ["x"], so nothing would be left to report. This puts them back
+  # Strong Parameters drops values of the wrong type given for objects and arrays, such as
+  # address: "x" or tags: "x", so nothing would be left to report. This puts them back
   # into the permitted Hash. They cannot be cast, so they become nil and Params#valid? adds
   # an :invalid error, as for a plain Hash.
   #
@@ -13,11 +13,13 @@ module StructuredParams
     class << self
       #: (singleton(Params), ActionController::Parameters, Hash[untyped, untyped]) -> Hash[untyped, untyped]
       def restore(parameter_class, source, permitted)
-        parameter_class.structured_attributes.each_key do |name|
+        parameter_class.attribute_types.each do |name, type|
+          next unless type.is_a?(Type::Object) || type.is_a?(Type::Array)
+
           raw = source[name]
           next if raw.nil?
 
-          value = restore_value(parameter_class.attribute_types[name.to_s], raw, permitted[name])
+          value = restore_value(type, raw, permitted[name])
           permitted[name] = value unless value.nil?
         end
         permitted
@@ -28,6 +30,8 @@ module StructuredParams
       #: (untyped, untyped, untyped) -> untyped
       def restore_value(type, raw, permitted)
         return restore_object(type, raw, permitted) unless type.is_a?(Type::Array)
+        # A valid array that is not permitted was left out on purpose
+        return type.scalar_array?(raw) ? permitted : raw unless type.item_type_is_structured_params_object?
 
         item_type = type.item_type
         elements = item_type.index_keyed_hash?(raw) ? raw.values : raw

@@ -132,7 +132,7 @@ end
 
 `valid?` also checks the attributes that were not sent, so `validates :name, presence: true` rejects a request that only changes `age`. If the class has such validations, define a separate class for updates without them.
 
-Use the permitted keys, not `params.keys`. Strong Parameters drops some values of the wrong type without an error, such as `name: { a: 1 }` or `tags: "x"`, so `params.keys` would still contain the key and overwrite the value with `nil`.
+Use the permitted keys, not `params.keys`. Strong Parameters drops some values of the wrong type without an error, such as `name: { a: 1 }`, so `params.keys` would still contain the key and overwrite the value with `nil`.
 
 A plain attribute sent as `null` is kept, so clients can still clear it. A nested object or an array sent as `null` is not in the permitted keys, so it is left unchanged. `slice` only looks at the top level: attributes missing from a nested object that was sent are still `nil`.
 

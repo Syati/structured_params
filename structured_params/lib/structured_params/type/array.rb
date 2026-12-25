@@ -28,7 +28,7 @@ module StructuredParams
       end
 
       # Cast value to array and convert each element to appropriate type
-      # For object arrays, a value of the wrong type becomes nil, and so does each element of the wrong type
+      # A value of the wrong type becomes nil, and so does each element of the wrong type in object arrays
       # (keeping its position); Params#valid? reports them as :invalid
       #: (untyped) -> ::Array[untyped]?
       def cast(value)
@@ -74,6 +74,14 @@ module StructuredParams
         @item_type.is_a?(StructuredParams::Type::Object)
       end
 
+      # Whether value is an array of scalars, which is what Strong Parameters permits for primitive arrays
+      #: (untyped) -> bool
+      def scalar_array?(value)
+        value.is_a?(::Array) && value.none? do |item|
+          item.is_a?(::Hash) || item.is_a?(::Array) || item.is_a?(::ActionController::Parameters)
+        end
+      end
+
       private
 
       # Parameter validation
@@ -98,11 +106,11 @@ module StructuredParams
         end
       end
 
-      # Convert value to array (nil if it cannot be an array of objects)
+      # Convert value to array (nil if it has the wrong type)
       #: (untyped) -> ::Array[untyped]?
       def ensure_array(value)
+        return (value if scalar_array?(value)) unless item_type_is_structured_params_object?
         return value if value.is_a?(::Array)
-        return [value] unless item_type_is_structured_params_object?
         return value.values if @item_type.index_keyed_hash?(value)
 
         [value] if @item_type.castable?(value)
