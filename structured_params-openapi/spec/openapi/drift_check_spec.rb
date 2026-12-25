@@ -153,6 +153,15 @@ RSpec.describe StructuredParams::OpenAPI::DriftCheck do
       expect(result.skipped).to be_empty
     end
 
+    it 'accepts an integer attribute for a number enum only when all values are integers' do
+      { [1, 2, nil] => [], [1, 2.5] => [:type_mismatch], [] => [:type_mismatch] }.each do |enum, expected|
+        schema['properties']['age'] = { 'type' => 'number', 'enum' => enum }
+        result = described_class.call(schema: schema, parameter_class: parameter_class)
+
+        expect(result.errors.map(&:kind)).to eq expected
+      end
+    end
+
     it 'still reports multi-entry allOf as skipped composition' do
       schema['properties']['age'] = { 'allOf' => [{ 'type' => 'integer' }, { 'minimum' => 0 }] }
 

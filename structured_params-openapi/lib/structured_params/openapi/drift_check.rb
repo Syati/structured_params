@@ -186,7 +186,7 @@ module StructuredParams
 
         schema_attributes = properties.keys.to_h { |name| [attribute_name(name), name.to_s] }
         attribute_types = parameter_class.attribute_types
-        compare_attribute_names(schema_attributes, attribute_types, path)
+        compare_attribute_names(schema, schema_attributes, attribute_types, path)
         compare_required_attributes(schema, schema_attributes, parameter_class, path)
 
         (schema_attributes.keys & attribute_types.keys.map(&:to_sym)).each do |attribute|
@@ -249,7 +249,7 @@ module StructuredParams
       def constraint_type(schema, attribute_type)
         return if unresolved_reference?(schema) || value_for(schema, 'allOf') || value_for(schema, 'type').is_a?(Array)
 
-        type = schema_type(schema)
+        type = comparable_type(schema, attribute_type)
         type if compatible_types?(type, attribute_type.type)
       end
 
@@ -274,10 +274,11 @@ module StructuredParams
         end
       end
 
-      #: (Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
-      def compare_attribute_names(schema_attributes, attribute_types, path)
+      # rubocop:disable-next Layout/LineLength
+      #: (Hash[untyped, untyped], Hash[Symbol, String], Hash[String, ActiveModel::Type::Value], String) -> void
+      def compare_attribute_names(schema, schema_attributes, attribute_types, path)
         schema_attributes.each do |attribute, property|
-          next if attribute_types.key?(attribute.to_s)
+          next if attribute_types.key?(attribute.to_s) || read_only_property?(schema, property, join_path(path, property))
 
           error(join_path(path, property), :missing_attribute, 'schema property has no matching attribute declaration')
         end
@@ -299,6 +300,7 @@ module StructuredParams
           next unless schema_attributes.key?(attribute)
           next if presence_validator?(parameter_class, attribute)
           next if nullable_property?(schema, property, join_path(path, property))
+          next if read_only_property?(schema, property, join_path(path, property))
 
           error(join_path(path, property), :missing_presence_validation,
                 'required schema property has no unconditional presence validation')
@@ -309,11 +311,22 @@ module StructuredParams
       # which would reject the null the contract permits.
       #: (Hash[untyped, untyped], String, String) -> bool
       def nullable_property?(schema, property, path)
-        property_schema = value_for(value_for(schema, 'properties') || {}, property)
-        return false unless property_schema.is_a?(Hash)
+        nullable_schema?(resolved_property(schema, property, path))
+      end
 
-        resolved = without_reporting { resolve_references(property_schema, path) }
-        nullable_schema?(resolved)
+      # A +readOnly+ property is only part of responses, even when it is +required+, so a class for
+      # requests does not need it.
+      #: (Hash[untyped, untyped], String, String) -> bool
+      def read_only_property?(schema, property, path)
+        value_for(resolved_property(schema, property, path), 'readOnly') == true
+      end
+
+      #: (Hash[untyped, untyped], String, String) -> Hash[untyped, untyped]
+      def resolved_property(schema, property, path)
+        property_schema = value_for(value_for(schema, 'properties') || {}, property)
+        return {} unless property_schema.is_a?(Hash)
+
+        without_reporting { resolve_references(property_schema, path) }
       end
 
       #: (Hash[untyped, untyped]) -> bool
@@ -356,7 +369,7 @@ module StructuredParams
           return
         end
 
-        expected_type = schema_type(schema)
+        expected_type = comparable_type(schema, attribute_type)
         actual_type = attribute_type.type
         unless compatible_types?(expected_type, actual_type)
           error(path, :type_mismatch,
@@ -390,6 +403,17 @@ module StructuredParams
         return :object if value_for(schema, 'properties').is_a?(Hash)
 
         nil
+      end
+
+      # TypeSpec writes an enum of integers as +type: number+, so for an integer attribute that is
+      # as good as +type: integer+.
+      #: (Hash[untyped, untyped], ActiveModel::Type::Value) -> Symbol?
+      def comparable_type(schema, attribute_type)
+        type = schema_type(schema)
+        return type unless type == :number && compatible_types?(:integer, attribute_type.type)
+
+        values = Array(value_for(schema, 'enum') || value_for(schema, 'const')).compact
+        values.any? && values.all?(Integer) ? :integer : type
       end
 
       #: (Symbol?, Symbol) -> bool
@@ -445,10 +469,12 @@ module StructuredParams
 
       # +oneOf: [X, {type: null}]+ and +type: [T, 'null']+ are how OpenAPI 3.1 says "X or null".
       # Collapse them to X and mark the result +nullable+, so they are compared like a 3.0
-      # +nullable: true+ schema instead of being treated as unsupported unions.
+      # +nullable: true+ schema instead of being treated as unsupported unions. They can be nested:
+      # that is how TypeSpec writes a nullable property of a merge patch.
       #: (Hash[untyped, untyped]) -> Hash[untyped, untyped]
       def collapse_nullable(schema)
-        collapse_null_type(schema) || collapse_null_union(schema) || schema
+        collapsed = collapse_null_type(schema) || collapse_null_union(schema)
+        collapsed ? collapse_nullable(collapsed) : schema
       end
 
       #: (Hash[untyped, untyped]) -> Hash[untyped, untyped]?
@@ -506,7 +532,7 @@ module StructuredParams
         return schema unless referenced_schema
 
         overrides = schema.reject { |key, _| key.to_s == '$ref' }
-        resolve_references(referenced_schema.merge(overrides), path, followed + [reference])
+        resolve_references(merge_schemas(referenced_schema, overrides), path, followed + [reference])
       end
 
       # A dangling or circular local reference is a broken contract, not an unsupported feature.
@@ -548,7 +574,20 @@ module StructuredParams
         return schema unless all_of.is_a?(Array) && all_of.size == 1
 
         overrides = schema.reject { |key, _| key.to_s == 'allOf' }
-        all_of.first.merge(overrides)
+        merge_schemas(all_of.first, overrides)
+      end
+
+      # A model that inherits from another one has properties of its own next to an +allOf+ with the
+      # base, and both sets apply. Any other keyword of +overrides+ replaces the one of the base.
+      #: (Hash[untyped, untyped], Hash[untyped, untyped]) -> Hash[untyped, untyped]
+      def merge_schemas(base, overrides)
+        base.merge(overrides) do |key, inherited, own|
+          case [key.to_s, inherited, own]
+          in ['properties', Hash, Hash] then inherited.merge(own)
+          in ['required', Array, Array] then inherited | own
+          else own
+          end
+        end
       end
 
       #: (untyped, String) -> untyped

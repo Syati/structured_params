@@ -165,7 +165,7 @@ StructuredParams::OpenAPI::DriftCheck.call(
 |------------------|--------------------------|
 | `string`         | `:string`、`:date`、`:datetime`、`:time`(`format` は見ません) |
 | `integer`        | `:integer`、`:big_integer` |
-| `number`         | `:float`、`:decimal` |
+| `number`         | `:float`、`:decimal`。値がすべて整数の `enum` があれば、`integer` の型も許容 |
 | `boolean`、`object`、`array` | 同じ型 |
 
 `type` も `properties` もない schema(たとえば enum だけの schema)は、
@@ -186,6 +186,9 @@ schema の `required` は presence 検証と比較しますが、この対応は
 schema が null を許す required の property(`nullable: true`、`'null'` を含む `type` 配列、
 `null` を選択肢に持つ `oneOf`/`anyOf`)には、`presence` は不要です。`presence` を付けると、
 契約が許している null を拒否してしまうため、報告されません。
+
+`readOnly` の property は応答だけに含まれるので、`required` に入っていてもクラスには不要です。
+クラスに宣言がある場合は、通常どおり型を比較します。
 
 これらのオプションが付いた `presence` は、キーが無くても通る可能性があるため、`required`
 を満たすか確認できず、`missing_presence_validation` として報告されます。これは必ずしも
@@ -378,6 +381,8 @@ skip も失敗扱いにしたい場合は、`STRUCTURED_PARAMS_STRICT=1` を設�
 - スカラーだけの `oneOf`/`anyOf`(たとえば `string` か `integer`)。attribute がどれか 1 つの
   選択肢に合えば一致します。
 - 要素が 1 つだけの `allOf`。TypeSpec が `$ref` に `description` を付けるときに出力する形です。
+  TypeSpec の `extends` のように、schema 自身にも `properties` や `required` がある場合は、
+  継承元のものと合わせて比べます。
 
 現在の対象範囲では、次のものを意図的に skip します。
 
